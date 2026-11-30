@@ -156,11 +156,15 @@ async function run() {
     const instance = await loadRuntime(() => {
       if (cold) {
         status.value = 'loading'
-        append('首次运行：正在下载 Python 运行时（约 10 MB，之后走浏览器缓存）…\n')
+        append('首次运行：正在下载 Python 运行时（约 12 MB，之后走浏览器缓存）…\n')
         startTicker()
       }
     })
     stopTicker()
+    if (cold) {
+      // 下载过程的「还在下载…」那几行在成功后就是噪音，换成一句结论
+      output.value = '首次运行：运行时已就绪（约 12 MB，已缓存，下一次秒开）\n'
+    }
 
     // 共用实例：每次运行前把输出重新绑到当前组件
     instance.setStdout({ batched: (line) => append(line + '\n') })
