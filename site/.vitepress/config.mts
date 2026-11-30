@@ -123,6 +123,19 @@ export default defineConfig({
           ]
         },
         {
+          text: '第八阶段 · AI 协作模式与质量工程',
+          items: [
+            { text: '55 从手工作坊到 AI 工厂：把价值算成账', link: '/chapters/ch55' },
+            { text: '56 工具三角：IDE、CLI、Agent 的边界', link: '/chapters/ch56' },
+            { text: '57 Skill 工程：能力包与结构检查', link: '/chapters/ch57' },
+            { text: '58 AI 用例生成流水线：拆分到覆盖', link: '/chapters/ch58' },
+            { text: '59 提示词工程：七槽结构与稳定性', link: '/chapters/ch59' },
+            { text: '60 Task Spec 与规则文件', link: '/chapters/ch60' },
+            { text: '61 协作模式与 GRR 质量闭环', link: '/chapters/ch61' },
+            { text: '62 三层审核门禁与多 Agent 交接', link: '/chapters/ch62' },
+          ]
+        },
+        {
           text: '延伸阅读',
           items: [
             { text: 'Skills 库（可预览下载）', link: '/skills/' },
