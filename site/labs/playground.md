@@ -3,7 +3,16 @@ title: 在线运行
 ---
 
 <script setup>
-import { basics, collections, decorator, exception, contextWindow, tokenLatency } from '../.vitepress/theme/samples'
+import {
+  basics,
+  collections,
+  decorator,
+  exception,
+  contextWindow,
+  tokenLatency,
+  grrLoop,
+  taskSpec,
+} from '../.vitepress/theme/samples'
 </script>
 
 # 在线运行

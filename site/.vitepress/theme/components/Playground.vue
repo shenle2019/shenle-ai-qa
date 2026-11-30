@@ -37,6 +37,10 @@ const props = defineProps({
   height: { type: Number, default: 220 },
 })
 
+if (!props.code) {
+  // 页面忘了 import 样例时会走到这里：跑出来的不是它以为的那段代码，必须留痕
+  console.warn('[Playground] 没有收到 code，正在用默认样例运行')
+}
 const source = ref(props.code || DEFAULT_CODE)
 const output = ref('')
 const status = ref('idle') // idle | loading | running | done | error
