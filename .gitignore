@@ -44,3 +44,6 @@ labs/ch46-toolchain/.base
 user_data/
 # run artefacts
 labs/ch46-toolchain/.smoke/shot.png
+
+# ch46 runner 跑出来的报告不进仓库
+labs/ch46-toolchain/examples/project_data/**/result-*.yaml

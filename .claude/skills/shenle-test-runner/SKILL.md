@@ -9,12 +9,14 @@ description: "按计划批量执行用例、汇总结果并产出报告时时使
 - "执行 plan / 跑这个测试计划"
 - "执行 plan-web-xxx / 跑登录并修改用户昵称"
 - "按 AI-自动化测试计划 跑一遍"
-- "shenle-test-runner run <plan-id>"
+- "python labs/ch46-toolchain/ch46_runner.py --project <项目根> --plan <plan-id>"
 
 ## 前置
-- 当前 CWD 必须是 **目标项目根**（含 `AI-自动化测试计划/` `AI-自动化测试编排/` `AI-自动化测试用例/` `AI-动态函数管理/` `AI-环境变量/` 5 个同级目录）
-- 项目结构见 `示例项目-读书屋/`
-- 执行器可以是本 skill 驱动的 agent、未来的 `shenle-test-runner run` CLI，或任何按本规约实现 runner 的程序
+- 目标目录必须含 `AI-自动化测试计划/` `AI-自动化测试编排/` `AI-自动化测试用例/` `AI-动态函数管理/` `AI-环境变量/` 5 个同级目录
+- 本仓库自带一套可跑样本：`labs/ch46-toolchain/examples/project_data/`（计划 `plan-api-demo`）
+- 执行器二选一：
+  - **本仓库的最小实现**：`python labs/ch46-toolchain/ch46_runner.py --project <项目根> --plan <plan-id>`（只做 `api` 与 `dynamic-function`；`web` / `app` 直接报错并指向 `shenle-web-cli` / `shenle-android-cli`）
+  - **agent 照本规约手工执行**：没有代码时的原始形态，慢且不可复现，只建议在没有 runner 的项目里用
 
 ## 执行算法（核心循环）
 
@@ -110,7 +112,7 @@ description: "按计划批量执行用例、汇总结果并产出报告时时使
 | `$.data.token` | JSONPath，从最近一次响应里抽 | `登录Token` 的 value 写这个 |
 | 字面量 | 直接用 | `'15096268001'` |
 
-## 端到端例子（示例项目-读书屋）
+## 端到端例子（`labs/ch46-toolchain/examples/project_data`）
 
 **MANDATORY — 先读整个文件**：`references/detail.md`（44 行，覆盖这一节的完整细节）。
 **不要加载** 其他 references 文件。
@@ -154,11 +156,12 @@ flows:
 | api case 的 url 渲染成 `{{api_project_url}}/...` 原样 | env_var.yaml 缺这个 key / 没被加载 | 检查 meta.yaml.environmentKey 拼写；env_var 是 YAML 不是 YML |
 
 ## 关联
-- 生成 plan 的 skill：[shenle-test-plan-generator](../../shenle-test-plan-generator/skill/shenle-test-runner/SKILL.md)（如已建）
-- 生成编排的 skill：[shenle-test-flow-builder](../../shenle-test-flow-builder/skill/shenle-test-runner/SKILL.md)（如已建）
-- 生成动态函数的 skill：[shenle-dynamic-function-generator](../../shenle-dynamic-function-generator/skill/shenle-dynamic-function-generator/SKILL.md)
-- 跑接口的底层工具：[shenle-api-record](../../shenle-api-record/skill/shenle-api-record/SKILL.md)（录制源数据）
-- 跑 web/app 用例的底层工具：[shenle-web-cli](../../shenle-web-cli/skill/shenle-web-cli/SKILL.md)、[shenle-android-cli](../../shenle-android-cli/skill/shenle-android-cli/SKILL.md)
+- 生成 plan 的 skill：`../shenle-test-plan-generator/SKILL.md`
+- 生成编排的 skill：`../shenle-test-flow-builder/SKILL.md`
+- 生成动态函数的 skill：`../shenle-dynamic-function-generator/SKILL.md`
+- 录制接口源数据：`../shenle-api-record/SKILL.md`
+- 跑 web / app 用例（runner 不负责这两类）：`../shenle-web-cli/SKILL.md`、`../shenle-android-cli/SKILL.md`
+- 本仓库的最小实现与样本：`labs/ch46-toolchain/ch46_runner.py`、`labs/ch46-toolchain/examples/project_data/`
 
 ## 边界与反例
 
@@ -200,13 +203,10 @@ flows:
 
 | 想做什么 | 怎么做 |
 | --- | --- |
-| 跑全量 | 按 config 里的 cases 全部执行 |
-| 只跑冒烟 | `--only smoke` 先过一遍主路径 |
-| 看失败 | 先看分类（环境/数据/断言），再看单条 |
-| 出报告 | Markdown 给人看，JUnit 给 CI 看 |
+| 看有哪些参数 | `python labs/ch46-toolchain/ch46_runner.py --help` |
+| 只渲染不发请求 | 加 `--dry-run`（不写报告，适合先验变量绑定） |
+| 跑一份计划 | `--project <项目根> --plan <plan-id>` |
+| 看失败 | 先看报告里那条 task 的 `error`，再分环境/数据/断言 |
+| 出报告 | runner 写 `result-<时间>.yaml`；要 HTML 再走 `shenle-report-generate-html` |
 
-示例：先看真实帮助，再抄参数，别凭记忆写子命令。
-
-```bash
-shenle-test-runner --help
-```
+本实现没有 `--only`：计划里写了什么就跑什么。只想跑冒烟，就单独建一份小 plan。

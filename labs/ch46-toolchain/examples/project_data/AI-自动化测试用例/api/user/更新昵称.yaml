@@ -1,0 +1,21 @@
+case_id: c3d4e5f64789aabbccddeeff001ab12
+case_name: 更新昵称
+case_content:
+  request:
+    url: "{{api_project_url}}/user/nickname"
+    method: POST
+    headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{登录Token}}"
+    body:
+      nickname: "{{新昵称}}"
+input_datas:
+  - name: 登录Token
+    value: "stale-token"
+  - name: 新昵称
+    value: "stale-nick"
+output_datas:
+  - name: 最终昵称
+    value: $.data.nickname
+expected:
+  - status: 200

@@ -1,0 +1,4 @@
+# 示例环境：把 api_project_url 指到本地 demo 服务（scripts/ch46_demo_server.py 起的端口）
+api_project_url: http://127.0.0.1:8765
+test_username: "15000000000"
+test_password: "123456"

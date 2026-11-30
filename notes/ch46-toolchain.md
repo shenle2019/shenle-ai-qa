@@ -27,7 +27,7 @@
 | `shenle-api-cli` | 接口调用：send / extract / call / assert 四个子命令 |
 | `shenle-test-flow-builder` | 把录制产物编排成可执行流程 |
 | `shenle-test-plan-generator` | 生成测试计划（含环境选择、编排扫描） |
-| `shenle-test-runner` | 按计划跑，产出执行结果 |
+| `shenle-test-runner` | 执行计划的**规约**（无独立命令）；本仓库自带最小实现 `ch46_runner.py` |
 | `shenle-report-generate-html` | 把结果渲染成 HTML 报告（`SKILL.md` 在包内 `skill/` 子目录，注册时拷内层目录） |
 | `shenle-dynamic-function-generator` | 按需生成临时函数，补工具缺口 |
 | `playwright-cli` | 通用浏览器操作（配套参考文档三篇） |
@@ -83,14 +83,55 @@ echo '{"method":"GET","url":"http://127.0.0.1:8732/logo.svg"}' | shenle-api-cli 
 | `apps/` | 6 个可安装工具 + 3 个技能内置脚本，源码原样保留 |
 | `.claude/skills/` | 10 个技能的原始定义 |
 | `test_toolchain.py` | 7 条自检：技能齐全、每个 `SKILL.md` 有 frontmatter、命令已注册、`--version` 可用、源码在位、命名已净化 |
+| `ch46_runner.py` | 执行计划的最小实现：读 `meta.yaml` → 串行跑 flows → 按 type 分发 → 变量池传值 → 落报告 |
+| `examples/project_data/` | 一套能跑的 AIQE 目录结构（计划 / 编排 / 用例 / 动态函数 / 环境变量） |
+| `test_ch46_runner.py` | 16 条：变量优先级、`$.` 抽取、失败即中止、退出码、dry-run 不联网 |
 | `conftest.py` | 把 `apps/` 排除出测试收集 |
 
 ```bash
 python -m pytest labs/ch46-toolchain -q
-# 7 passed
+# 23 passed（7 条工具链自检 + 16 条 runner）
 ```
 
 自检里有一条专门查命名：整个工具链（文件名 + 文件内容）不允许残留旧厂牌字样。这条测试是**先失败后通过**——第一次跑出 131 个文件、37 个路径要改，改完才绿。
+
+## 4.1 让 runner 真跑一遍
+
+规约落到代码只需要三个文件：计划、编排、用例各一份，外加一个动态函数和一份环境变量。
+`labs/ch46-toolchain/examples/project_data/` 就是这套最小样本：
+
+```
+AI-自动化测试计划/plan-api-demo/meta.yaml      # environmentKey、flows[]
+AI-自动化测试编排/flow-login.yaml              # case_flows[].tasks[]：动态函数 → 登录 → 改昵称
+AI-自动化测试用例/api/user/正常登录.yaml        # case_id、request、input_datas、output_datas、expected
+AI-动态函数管理/通用工具/generate_nickname.py   # 首行 META + execute(**kwargs)
+AI-环境变量/示例-测试/env_var.yaml              # 扁平 key，供 {{var}} 解析
+```
+
+起一个本地被测服务，然后跑：
+
+```bash
+python scripts/ch46_demo_server.py          # 另一个窗口，监听 127.0.0.1:8765
+python labs/ch46-toolchain/ch46_runner.py \
+  --project labs/ch46-toolchain/examples/project_data --plan plan-api-demo
+```
+
+```text
+[flow] 登录并改昵称 -> pass
+  [PASS] 生成昵称 (0ms)
+  [PASS] 正常登录 (31ms)
+  [PASS] 更新昵称 (14ms)
+结论：pass
+报告：.../AI-自动化测试计划/plan-api-demo/result-20261130-170029.yaml
+```
+
+三条任务为什么能串起来：第一任务把 `new_nickname` 写进变量池的「新昵称」，
+第二任务从响应里按 `$.data.token` 抽出「登录Token」，第三任务的 `Authorization: Bearer {{登录Token}}`
+和 `nickname: {{新昵称}}` 才渲染得出来。变量优先级是**池 > task.input_datas > case.input_datas > env**，
+所以用例里写的 `stale-token` 会被前一步的真实 token 覆盖——这条有测试盯着（`test_variable_priority_*`）。
+
+失败行为也在测试里：把登录接口改成返回 401，第三条任务**根本不会执行**，报告里只留两条，
+第二条的 `error` 是 `用例 a1b2...：expected status 200, got 401`。
 
 ## 5. 常见坑
 
@@ -121,7 +162,11 @@ A：不冲突，是两种路径。前面是自己实现（可控、可测、能�
 
 **Q：为什么只装了 6 个，另外 3 个不装？**
 
-A：另外三个不是独立命令：`shenle-ai-test-runner` / `shenle-test-runner` 是跟着技能走的编排脚本，`shenle-report-generate-html` 是技能里的渲染脚本。它们靠 `SKILL.md` 调用，不需要注册成全局命令。
+A：另外三个不是独立命令。`shenle-report-generate-html` 是技能里的渲染脚本；`shenle-ai-test-runner` / `shenle-test-runner` 更特殊——它们原本只有 `SKILL.md` 这份**执行规约**，没有任何可执行代码，所谓「跑一遍」其实是让 agent 照着规约一步步手工调命令。本章补上了最小实现 `ch46_runner.py`：规约里能自动化的那部分（读计划、按 type 分发、变量池传值、断言、落报告）变成代码，剩下判断仍留给 agent。
+
+**Q：`shenle-test-runner` 是一整套 agent 实现的吗？**
+
+A：不是。它先是**规约**（`SKILL.md` + `references/detail.md`），规定「计划长什么样、变量怎么解析、失败怎么算」；执行者可以是 agent，也可以是任何按规约写的程序。本仓库在 ch46 里提供了一个最小实现，边界写死在 `--help` 里：**只做 `api` 与 `dynamic-function`**，`web` / `app` 两类任务直接报错并指向 `shenle-web-cli` / `shenle-android-cli`。判断它是「规约」还是「agent」很简单——看有没有能把一条计划从头跑到尾、并且自己产出退出码的程序；只有提示词的不算。
 
 **Q：工具都装了，但没真机、没有视觉模型，还能验什么？**
 

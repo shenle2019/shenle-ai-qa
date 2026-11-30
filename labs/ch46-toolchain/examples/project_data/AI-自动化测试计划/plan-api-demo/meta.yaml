@@ -1,0 +1,6 @@
+plan_id: plan-api-demo
+environmentKey: 示例-测试
+executionStrategy: serial
+flows:
+  - sourceFlowId: flow-login-001
+    sourceFlowFile: flow-login.yaml

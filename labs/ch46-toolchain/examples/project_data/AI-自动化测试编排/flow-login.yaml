@@ -1,0 +1,31 @@
+case_flows:
+  - name: 登录并改昵称
+    tasks:
+      - title: 生成昵称
+        type: dynamic-function
+        source_id: generate_nickname
+        input_datas:
+          - name: prefix
+            value: user
+        output_datas:
+          - name: 新昵称
+            value: new_nickname
+      - title: 正常登录
+        type: api
+        source_id: a1b2c3d4e5f647899aabbccddeeff001
+        input_datas:
+          - name: 正确账号
+            value: "{{test_username}}"
+          - name: 正确密码
+            value: "{{test_password}}"
+        output_datas:
+          - name: 登录Token
+            value: $.data.token
+      - title: 更新昵称
+        type: api
+        source_id: c3d4e5f64789aabbccddeeff001ab12
+        input_datas:
+          - name: 登录Token
+            value: "{{登录Token}}"
+          - name: 新昵称
+            value: "{{新昵称}}"

@@ -1,0 +1,23 @@
+case_id: a1b2c3d4e5f647899aabbccddeeff001
+case_name: 正常登录
+case_content:
+  request:
+    url: "{{api_project_url}}/user/login"
+    method: POST
+    headers:
+      Content-Type: application/json
+    body:
+      username: "{{正确账号}}"
+      password: "{{正确密码}}"
+input_datas:
+  - name: 正确账号
+    value: "15000000000"
+  - name: 正确密码
+    value: "123456"
+output_datas:
+  - name: 登录Token
+    value: $.data.token
+expected:
+  - status: 200
+  - json_path: $.data.token
+    non_empty: true
