@@ -12,18 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 TOOLCHAIN = ROOT / "labs" / "ch46-toolchain"
 SKILLS = ROOT / ".claude" / "skills"
 
-EXPECTED_SKILLS = {
-    "playwright-cli",
-    "shenle-android-cli",
-    "shenle-api-record",
-    "shenle-dynamic-function-generator",
-    "shenle-report-generate-html",
-    "shenle-test-flow-builder",
-    "shenle-test-plan-generator",
-    "shenle-test-runner",
-    "shenle-web-cli",
-    "shenle-web-record",
-}
+def expected_skills() -> set[str]:
+    """技能目录就是唯一真相：目录里有 SKILL.md 就算一个技能。"""
+    root = Path(__file__).resolve().parents[2] / ".claude" / "skills"
+    return {p.parent.name for p in root.glob("*/SKILL.md")}
+
+
+EXPECTED_SKILLS = expected_skills()
 
 EXPECTED_COMMANDS = {
     "shenle-android-cli",

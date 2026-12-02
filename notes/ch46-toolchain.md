@@ -6,7 +6,7 @@
 
 | 层 | 是什么 | 本次落地的东西 |
 | --- | --- | --- |
-| 技能层 | 给 AI 看的说明书（`SKILL.md`） | 10 个技能，覆盖录制、执行、报告、计划编排 |
+| 技能层 | 给 AI 看的说明书（`SKILL.md`） | 22 个技能，覆盖录制、执行、报告、计划编排、用例与测试点生成 |
 | 命令层 | 能敲的命令（`console_scripts`） | 6 个已注册命令 |
 | 脚本层 | 跟着技能走的辅助脚本 | 动态函数生成、HTML 报告渲染、测试计划生成 |
 | 数据层 | 录制产物、用例编排、执行结果 | `snapshots/`、`plans/`、`result/*.json` |
@@ -81,8 +81,8 @@ echo '{"method":"GET","url":"http://127.0.0.1:8732/logo.svg"}' | shenle-api-cli 
 | 内容 | 说明 |
 | --- | --- |
 | `apps/` | 6 个可安装工具 + 3 个技能内置脚本，源码原样保留 |
-| `.claude/skills/` | 10 个技能的原始定义 |
-| `test_toolchain.py` | 7 条自检：技能齐全、每个 `SKILL.md` 有 frontmatter、命令已注册、`--version` 可用、源码在位、命名已净化 |
+| `.claude/skills/` | 22 个技能的原始定义 |
+| `test_toolchain.py` | 8 条自检：技能目录与 SKILL.md 一一对应、每个 `SKILL.md` 有 frontmatter、命令已注册、`--version` 可用、源码在位、命名已净化 |
 | `ch46_runner.py` | 执行计划的最小实现：读 `meta.yaml` → 串行跑 flows → 按 type 分发 → 变量池传值 → 落报告 |
 | `examples/project_data/` | 一套能跑的 AIQE 目录结构（计划 / 编排 / 用例 / 动态函数 / 环境变量） |
 | `test_ch46_runner.py` | 16 条：变量优先级、`$.` 抽取、失败即中止、退出码、dry-run 不联网 |
