@@ -419,66 +419,48 @@ for case in (PASS_CASE, FAIL_CASE):
     print("结果：", "通过" if ok else "失败")
 `
 
-export const platformQueue = `import queue
-import threading
-import time
+export const platformQueue = `
+import heapq
 
 
 class Dispatcher:
-    """进程内调度：优先级队列 + 一个 worker 线程。
+    """进程内调度：优先级队列 + 状态机。
 
     优先级数字小的先跑；同优先级按投递顺序（自增序号兜底，不靠时间字符串）。
+    浏览器里起不了线程，所以这里把"出队顺序"演出来，worker 换成同步 drain。
     """
 
     def __init__(self):
-        self.q = queue.PriorityQueue()
+        self.heap = []
         self.status = {}
         self.order = []
         self._seq = 0
-        self._worker = threading.Thread(target=self._loop, name="worker-0", daemon=True)
 
     def submit(self, name, priority):
         self._seq += 1
         self.status[name] = "queued"
-        self.q.put((priority, self._seq, name))
+        heapq.heappush(self.heap, (priority, self._seq, name))
         return name
 
-    def start(self):
-        self._worker.start()
+    def run_pending(self):
+        """同步排空：真实现里是 worker 线程循环取，这里为了可读性直接跑完。"""
+        while self.heap:
+            priority, _, name = heapq.heappop(self.heap)
+            self.status[name] = "running"
+            self.order.append(name)
+            self.status[name] = "passed"
         return self
 
-    def stop(self):
-        self._seq += 1
-        self.q.put((float("inf"), self._seq, None))  # 哨兵排在最后：先把积压跑完再退出
-        self._worker.join(timeout=2)
 
-    def _loop(self):
-        while True:
-            _, _, name = self.q.get()
-            if name is None:
-                return
-            self.status[name] = "running"
-            time.sleep(0.01)  # 假装在跑用例
-            self.status[name] = "passed"
-            self.order.append(name)
+d = Dispatcher()
+for name, priority in [("下单回归", 5), ("健康检查", 1), ("支付回归", 2)]:
+    d.submit(name, priority)
 
-
-JOBS = [("下单回归", 5), ("健康检查", 1), ("支付回归", 2)]
-
-dispatcher = Dispatcher()
-for name, priority in JOBS:
-    dispatcher.submit(name, priority)
-
-print("投递：", " → ".join(f"{name}({priority})" for name, priority in JOBS))
-print("此时状态：", dispatcher.status)
-
-# 先投满再开 worker：真实系统里 worker 一直在跑，先到的会被立刻拿走，
-# 队列只能重排「还在等」的那部分 —— 所以优先级只在积压时才有意义。
-dispatcher.start()
-dispatcher.stop()
-
-print("实际执行顺序：", " → ".join(dispatcher.order))
-print("最终状态：", dispatcher.status)
+print("投递：", " → ".join(f"{n}({p})" for n, p in [("下单回归", 5), ("健康检查", 1), ("支付回归", 2)]))
+print("此时状态：", d.status)
+d.run_pending()
+print("实际执行顺序：", " → ".join(d.order))
+print("结束状态：", d.status)
 `
 
 export const platformReport = `from xml.sax.saxutils import escape, quoteattr

@@ -590,7 +590,7 @@ for case in (PASS_CASE, FAIL_CASE):
 
 ## 12. 优先级队列：谁先跑
 
-计划一多就要排队：优先级队列决定谁先跑，worker 线程决定谁来跑。这段把两者接起来看结果。
+计划一多就要排队：优先级队列决定谁先跑。浏览器里起不了线程（Pyodide 单线程），所以这段用 `heapq` 把「出队顺序」演出来，worker 换成同步 drain；带线程的版本在 `labs/ch44-plans` 里真跑。
 
 ```python
 import queue
