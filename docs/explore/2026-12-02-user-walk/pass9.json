@@ -1,0 +1,15 @@
+{
+  "card7_landing": {
+    "url": "/chapters/ch40",
+    "h1": "第 40 章 · 平台总览：8 个模块与最小可用\n​"
+  },
+  "platform_link_sample": [
+    "https://ai-qa-lab-production.up.railway.app/ui/#/methodology",
+    "https://ai-qa-lab-production.up.railway.app/ui/#/testcases",
+    "https://ai-qa-lab-production.up.railway.app/ui/#/workbench"
+  ],
+  "all_have_host": true,
+  "sidebar_ch40_label": [
+    "40 平台总览：8 个模块与最小可用"
+  ]
+}
