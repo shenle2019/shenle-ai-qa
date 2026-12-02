@@ -1,0 +1,181 @@
+{
+  "source": "ai-qa-lab /ui/#/portfolio（8 模块验收看板）",
+  "generated_from": "Portfolio.vue",
+  "modules": [
+    {
+      "id": "01",
+      "name": "AI 协作与质量工程方法论",
+      "reference": "atinfo/awesome-test-automation",
+      "stars": "7,208",
+      "href": "https://github.com/atinfo/awesome-test-automation",
+      "status": "done",
+      "scope": "8 模块知识图谱、分层选型决策树、AI 协作流程、落地检查表",
+      "report": "/ui/#/methodology",
+      "site": {
+        "chapter": "/chapters/ch55",
+        "chapter_label": "第八阶段 · AI 协作模式与质量工程",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "内容更新规则",
+            "href": "/kb/rules"
+          }
+        ],
+        "platform": "/ui/#/methodology"
+      }
+    },
+    {
+      "id": "02",
+      "name": "Python 测试开发",
+      "reference": "pytest-dev/pytest",
+      "stars": "14,661",
+      "href": "https://github.com/pytest-dev/pytest",
+      "status": "done",
+      "scope": "迷你 pytest v0.1：收集、fixture、参数化、marker、断言、重试、JSON/HTML 报告；33 元测试 + 20 演示",
+      "report": "/portfolio/module-02-minipytest-report.html",
+      "site": {
+        "chapter": "/chapters/ch01",
+        "chapter_label": "第一阶段 · Python 与工程基础（ch01–ch07）",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "第八阶段补完（ch55–62）",
+            "href": "/chapters/ch55"
+          }
+        ],
+        "platform": "/ui/#/testcases"
+      }
+    },
+    {
+      "id": "03",
+      "name": "AI 接口自动化测试",
+      "reference": "hoppscotch/hoppscotch",
+      "stars": "80,721",
+      "href": "https://github.com/hoppscotch/hoppscotch",
+      "status": "done",
+      "scope": "基础接口套件 56 tests 通过；Hoppscotch 风格 API 工作台 v0.1 已上线",
+      "site": {
+        "chapter": "/chapters/ch08",
+        "chapter_label": "第二阶段 · 接口自动化（ch08–ch15）",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "本站在线样例 10/11",
+            "href": "/labs/playground#_10-接口资产-从-openapi-到可校验清单"
+          }
+        ],
+        "platform": "/ui/#/workbench"
+      },
+      "report": ""
+    },
+    {
+      "id": "04",
+      "name": "AI Web 自动化测试",
+      "reference": "microsoft/playwright",
+      "stars": "99,087",
+      "href": "https://github.com/microsoft/playwright",
+      "status": "done",
+      "scope": "miniplaywright v0.1：CDP 驱动、选择器、自动等待、断言、截图；6 元测试 + 33 个 SUT UI 用例",
+      "report": "/portfolio/module-04-playwright-report.html",
+      "site": {
+        "chapter": "/chapters/ch16",
+        "chapter_label": "第三阶段 · Web 自动化（ch16–ch23）",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "本站在线样例 1–4",
+            "href": "/labs/playground"
+          }
+        ],
+        "platform": "/ui/#/uitest"
+      }
+    },
+    {
+      "id": "05",
+      "name": "AI App 终端 UI 自动化",
+      "reference": "appium/appium",
+      "stars": "22,174",
+      "href": "https://github.com/appium/appium",
+      "status": "done",
+      "scope": "miniappium v0.1：ADB/UIAutomator、元素定位、点击、等待、截图；29 元测试 + 3 个 Settings 用例",
+      "report": "/portfolio/module-05-appium-report.html",
+      "site": {
+        "chapter": "/chapters/ch24",
+        "chapter_label": "第四阶段 · APP 终端 UI 自动化（ch24–ch31）",
+        "lab": "/labs/",
+        "extra": [],
+        "platform": "/ui/#/uitest"
+      }
+    },
+    {
+      "id": "06",
+      "name": "性能测试专家 · AI 增强版",
+      "reference": "grafana/k6",
+      "stars": "32,102",
+      "href": "https://github.com/grafana/k6",
+      "status": "done",
+      "scope": "miniload v0.1：VU 并发、ramp-up、P95/P99、阈值判定、离线报告；5 元测试 + 1 次 SUT 压测",
+      "report": "/portfolio/module-06-load-report.html",
+      "site": {
+        "chapter": "/chapters/ch32",
+        "chapter_label": "第五阶段 · 性能测试（ch32–ch39）",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "本站在线样例 6（TTFT/TPOT/成本）",
+            "href": "/labs/playground"
+          }
+        ],
+        "platform": "/ui/#/api"
+      }
+    },
+    {
+      "id": "07",
+      "name": "AI 测试平台与工具开发",
+      "reference": "metersphere/metersphere",
+      "stars": "13,600",
+      "href": "https://github.com/metersphere/metersphere",
+      "status": "done",
+      "scope": "测试平台 v0.1：项目/用例/计划/执行/缺陷/报表闭环；SQLite 持久化",
+      "report": "/ui/#/platform",
+      "site": {
+        "chapter": "/chapters/ch40",
+        "chapter_label": "第六阶段 · AI 测试平台与工具（ch40–ch46）",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "本章验收看板",
+            "href": "/platform/"
+          },
+          {
+            "label": "在线样例 9–14（配置/资产/执行/队列/报告/门槛）",
+            "href": "/labs/playground"
+          }
+        ],
+        "platform": "/ui/#/portfolio"
+      }
+    },
+    {
+      "id": "08",
+      "name": "Agent 专项测试与大模型评估",
+      "reference": "confident-ai/deepeval",
+      "stars": "19,242",
+      "href": "https://github.com/confident-ai/deepeval",
+      "status": "done",
+      "scope": "minieval v0.1：数据集、Mock/DeepSeek 裁判、相关性/忠实度/上下文指标、阈值、对比报告；5 元测试 + 5 条数据",
+      "report": "/portfolio/module-08-llm-report.html",
+      "site": {
+        "chapter": "/chapters/ch47",
+        "chapter_label": "第七阶段 · AI 应用与 Agent 专项测试（ch47–ch54）",
+        "lab": "/labs/",
+        "extra": [
+          {
+            "label": "在线样例 5/7（上下文窗口、GRR）",
+            "href": "/labs/playground"
+          }
+        ],
+        "platform": "/ui/#/skill-docs"
+      }
+    }
+  ]
+}

@@ -1,6 +1,44 @@
-# 第 40 章 · 平台架构与最小可用
+# 第 40 章 · 平台总览：8 个模块与最小可用
 
-平台的第一行代码不是「跑用例」，而是「状态存哪」。`platform_kit` 六个模块共用一套 sqlite 表结构，本章只做地基：项目、表、事务、审计、迁移版本。地基歪了，后面每一章都要打补丁。
+这一章换个起点：先看**整台平台长什么样**，再动手写它的第一行代码。
+
+平台有 8 个模块（见下），左侧栏 14 个功能页。本章负责两件事：把这张全局图讲清楚，然后把地基打好——「状态存哪」。`platform_kit` 六个模块共用一套 sqlite 表结构，地基歪了，后面每一章都要打补丁。
+
+## 0. 平台全景：8 个模块，一套验收标准
+
+和平台里的 [模块验收](https://ai-qa-lab-production.up.railway.app/ui/#/portfolio) 同源：每个模块以同主题 star 最高的开源项目为参考，复刻核心闭环。
+
+| # | 模块 | 参考项目 | 覆盖范围 |
+| --- | --- | --- | --- |
+| 01 | [AI 协作与质量工程方法论](/chapters/ch55) | [atinfo/awesome-test-automation](https://github.com/atinfo/awesome-test-automation) ★7,208 | 8 模块知识图谱、分层选型决策树、AI 协作流程、落地检查表 |
+| 02 | [Python 测试开发](/chapters/ch01) | [pytest-dev/pytest](https://github.com/pytest-dev/pytest) ★14,661 | 迷你 pytest v0.1：收集、fixture、参数化、marker、断言、重试、JSON/HTML 报告；33 元测试 + 20 演示 |
+| 03 | [AI 接口自动化测试](/chapters/ch08) | [hoppscotch/hoppscotch](https://github.com/hoppscotch/hoppscotch) ★80,721 | 基础接口套件 56 tests 通过；Hoppscotch 风格 API 工作台 v0.1 已上线 |
+| 04 | [AI Web 自动化测试](/chapters/ch16) | [microsoft/playwright](https://github.com/microsoft/playwright) ★99,087 | miniplaywright v0.1：CDP 驱动、选择器、自动等待、断言、截图；6 元测试 + 33 个 SUT UI 用例 |
+| 05 | [AI App 终端 UI 自动化](/chapters/ch24) | [appium/appium](https://github.com/appium/appium) ★22,174 | miniappium v0.1：ADB/UIAutomator、元素定位、点击、等待、截图；29 元测试 + 3 个 Settings 用例 |
+| 06 | [性能测试专家 · AI 增强版](/chapters/ch32) | [grafana/k6](https://github.com/grafana/k6) ★32,102 | miniload v0.1：VU 并发、ramp-up、P95/P99、阈值判定、离线报告；5 元测试 + 1 次 SUT 压测 |
+| 07 | [AI 测试平台与工具开发](/chapters/ch40) | [metersphere/metersphere](https://github.com/metersphere/metersphere) ★13,600 | 测试平台 v0.1：项目/用例/计划/执行/缺陷/报表闭环；SQLite 持久化 |
+| 08 | [Agent 专项测试与大模型评估](/chapters/ch47) | [confident-ai/deepeval](https://github.com/confident-ai/deepeval) ★19,242 | minieval v0.1：数据集、Mock/DeepSeek 裁判、相关性/忠实度/上下文指标、阈值、对比报告；5 元测试 + 5 条数据 |
+
+左侧栏的 14 个功能页，在本站是这样落地的：
+
+| 平台功能页 | 它解决什么 | 本站对应 |
+| --- | --- | --- |
+| 项目概览 | 全平台聚合：项目 / 用例 / 计划 / 执行 / 缺陷 | [第 40 章](/chapters/ch40) |
+| 需求管理 | 上传需求 → AI 拆功能清单、界面描述、待澄清 | [第 47 章](/chapters/ch47) |
+| 功能测试 | 用例生成、审核状态机、批量流转 | [第 47 章](/chapters/ch47) |
+| 知识库 | 文档分块、检索、给生成提供上下文 | [第 50 章](/chapters/ch50) |
+| 环境管理 | dev/test/staging 的 base URL、变量、密钥 | [第 41 章](/chapters/ch41) |
+| 接口自动化 | OpenAPI 导入、单接口/场景执行、失败归因 | [第 42 章](/chapters/ch42) |
+| UI 自动化 | 用例录制、Playwright 执行、失败截图 | [第 16 章](/chapters/ch16) |
+| 模块管理 | 用例/接口/UI 用例的分组单位 | [第 40 章](/chapters/ch40) |
+| 成员管理 | 角色决定谁能审批、谁能执行 | [第 62 章](/chapters/ch62) |
+| 用户管理 | 账号目录与状态 | [第 62 章](/chapters/ch62) |
+| 系统 AI 配置 | 多套大模型/向量模型/Midscene，启用其一 | [第 54 章](/chapters/ch54) |
+| AI 调用日志 | 每次模型调用的输入输出、耗时、成本 | [第 48 章](/chapters/ch48) |
+| Skills 手册 | 平台内读技能全文、下 zip | [第 57 章](/chapters/ch57) |
+| 工具与旧版入口 | 旧版页面归档 | [第 43 章](/chapters/ch43) |
+
+本章的代码只覆盖模块 07 的第一层（`store.py`）；ch41–ch45 是模块 07 的其余五层，每章开头都会再标一次「在这台平台上的位置」。看板本身在 [平台验收](/platform/)。
 
 ## 1. 知识地图
 

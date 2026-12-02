@@ -29,6 +29,7 @@ export default defineConfig({
       { text: '实操记录', link: '/labs/' },
       { text: '在线运行', link: '/labs/playground' },
     { text: 'Skills 库', link: '/skills/' },
+      { text: '平台验收', link: '/platform/' },
       { text: 'GitHub', link: 'https://github.com/shenle2019/shenle-ai-qa' }
     ],
     sidebar: {
@@ -100,7 +101,7 @@ export default defineConfig({
         {
           text: '第六阶段 · AI 测试平台与工具',
           items: [
-            { text: '40 平台架构与最小可用', link: '/chapters/ch40' },
+            { text: '40 平台总览：8 个模块与最小可用', link: '/chapters/ch40' },
             { text: '41 项目配置与环境上下文', link: '/chapters/ch41' },
             { text: '42 接口资产与一致性校验', link: '/chapters/ch42' },
             { text: '43 用例与关键字执行器', link: '/chapters/ch43' },
@@ -268,7 +269,25 @@ export default defineConfig({
           ]
         }
       ],
-      '/skills/': [
+      '/platform/': [
+    {
+      text: '平台验收',
+      items: [
+        { text: '看板：8 个模块', link: '/platform/' },
+        { text: '平台功能地图', link: '/platform/#平台功能地图' },
+        { text: '规则与交付物', link: '/platform/#规则与交付物' },
+      ],
+    },
+    {
+      text: '延伸阅读',
+      items: [
+        { text: '第六阶段 · 平台与工具', link: '/chapters/ch40' },
+        { text: '实操总览', link: '/labs/' },
+        { text: '在线运行 playground', link: '/labs/playground' },
+      ],
+    },
+  ],
+  '/skills/': [
         {
           text: 'Skills',
           items: [
