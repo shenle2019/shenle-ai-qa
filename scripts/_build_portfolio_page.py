@@ -57,7 +57,7 @@ STYLE = """<style>
 
 def card(m: dict) -> str:
     extra = "".join(
-        f'<a href="{x["href"]}">{x["label"]}</a>' for x in m["site"].get("extra", [])
+        f'<a href="..{x["href"]}">{x["label"]}</a>' for x in m["site"].get("extra", [])
     )
     return (
         '<article class="pf-card">\n'
@@ -68,7 +68,7 @@ def card(m: dict) -> str:
         f'  <p class="pf-ref"><a href="{m["href"]}" target="_blank" rel="noreferrer">{m["reference"]}</a>'
         f'<span>★ {m["stars"]}</span></p>\n'
         '  <div class="pf-links">'
-        f'<a href="{m["site"]["chapter"]}">{m["site"]["chapter_label"]}</a>'
+        f'<a href="..{m["site"]["chapter"]}">{m["site"]["chapter_label"]}</a>'
         f'<a href="{m["site"]["platform"]}" target="_blank" rel="noreferrer">平台里的页面</a>'
         f"{extra}</div>\n"
         "</article>"
@@ -78,7 +78,7 @@ def card(m: dict) -> str:
 def build() -> str:
     done = sum(1 for m in MODULES if m["status"] == "done")
     rows = "\n".join(
-        f"| {name} | {what} | [第 {ch[2:]} 章](/chapters/{ch}) |" for name, what, ch in FUNCTION_PAGES
+        f"| {name} | {what} | [第 {ch[2:]} 章](../chapters/{ch}) |" for name, what, ch in FUNCTION_PAGES
     )
     cards = "\n".join(card(m) for m in MODULES)
     return f"""---

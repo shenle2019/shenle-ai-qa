@@ -1,0 +1,110 @@
+[
+  {
+    "path": "/",
+    "label": "首页",
+    "status": 200,
+    "title": "shenle · AI 测试全栈",
+    "h1": "AI 测试全栈\n从 Python 到 AI 测试平台",
+    "h2": 10,
+    "tables": 8,
+    "links": 57,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/platform/",
+    "label": "平台验收看板",
+    "status": 200,
+    "title": "平台验收看板 | shenle · AI 测试全栈",
+    "h1": "平台验收看板\n​",
+    "h2": 6,
+    "tables": 1,
+    "links": 72,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/chapters/ch40",
+    "label": "第 40 章（刚改名）",
+    "status": 200,
+    "title": "40 平台总览：8 个模块与最小可用 | shenle · AI 测试全栈",
+    "h1": "第 40 章 · 平台总览：8 个模块与最小可用\n​",
+    "h2": 19,
+    "tables": 5,
+    "links": 134,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/chapters/ch41",
+    "label": "第 41 章",
+    "status": 200,
+    "title": "41 · 项目配置与环境上下文 | shenle · AI 测试全栈",
+    "h1": "第 41 章 · 项目配置与环境上下文\n​",
+    "h2": 19,
+    "tables": 2,
+    "links": 102,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/labs/",
+    "label": "实操总览",
+    "status": 200,
+    "title": "实操记录 | shenle · AI 测试全栈",
+    "h1": "实操记录\n​",
+    "h2": 20,
+    "tables": 8,
+    "links": 92,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/labs/playground",
+    "label": "在线运行",
+    "status": 200,
+    "title": "在线运行 | shenle · AI 测试全栈",
+    "h1": "在线运行\n​",
+    "h2": 24,
+    "tables": 0,
+    "links": 100,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/skills/",
+    "label": "Skills 库",
+    "status": 200,
+    "title": "Skills 库 | shenle · AI 测试全栈",
+    "h1": "Skills 库\n​",
+    "h2": 3,
+    "tables": 1,
+    "links": 68,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/kb/",
+    "label": "知识库索引",
+    "status": 200,
+    "title": "知识库 | shenle · AI 测试全栈",
+    "h1": "知识库\n​",
+    "h2": 3,
+    "tables": 1,
+    "links": 30,
+    "overflow_px": 0,
+    "console_errors": []
+  },
+  {
+    "path": "/kb/skills/test-runner",
+    "label": "kb 手册页",
+    "status": 200,
+    "title": "shenle-test-runner | shenle · AI 测试全栈",
+    "h1": "shenle-test-runner\n​",
+    "h2": 9,
+    "tables": 3,
+    "links": 39,
+    "overflow_px": 0,
+    "console_errors": []
+  }
+]

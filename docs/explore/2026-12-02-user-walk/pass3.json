@@ -1,0 +1,67 @@
+{
+  "card_hrefs": [
+    {
+      "card": 1,
+      "href": "/chapters/ch55",
+      "text": "第八阶段 · AI 协作模式与质量工程"
+    },
+    {
+      "card": 2,
+      "href": "/chapters/ch01",
+      "text": "第一阶段 · Python 与工程基础（"
+    },
+    {
+      "card": 3,
+      "href": "/chapters/ch08",
+      "text": "第二阶段 · 接口自动化（ch08–ch"
+    },
+    {
+      "card": 4,
+      "href": "/chapters/ch16",
+      "text": "第三阶段 · Web 自动化（ch16–"
+    },
+    {
+      "card": 5,
+      "href": "/chapters/ch24",
+      "text": "第四阶段 · APP 终端 UI 自动化"
+    },
+    {
+      "card": 6,
+      "href": "/chapters/ch32",
+      "text": "第五阶段 · 性能测试（ch32–ch3"
+    },
+    {
+      "card": 7,
+      "href": "/chapters/ch40",
+      "text": "第六阶段 · AI 测试平台与工具（ch"
+    },
+    {
+      "card": 8,
+      "href": "/chapters/ch47",
+      "text": "第七阶段 · AI 应用与 Agent "
+    }
+  ],
+  "after_click_card1": {
+    "url": "https://shenle2019.github.io/shenle-ai-qa/",
+    "title": "shenle · AI 测试全栈",
+    "h1": "AI 测试全栈\n从 Python 到 AI 测试平台"
+  },
+  "table_hrefs": [
+    "/shenle-ai-qa/chapters/ch40",
+    "/shenle-ai-qa/chapters/ch47",
+    "/shenle-ai-qa/chapters/ch47"
+  ],
+  "playground": {
+    "states": [
+      "loading",
+      "running",
+      "done"
+    ],
+    "final": "done",
+    "lines": [
+      "首次运行：运行时已就绪（约 12 MB，已缓存，下一次秒开）",
+      "$ python main.py",
+      "李明 的总分 255，平均 85.0"
+    ]
+  }
+}
