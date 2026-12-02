@@ -1,108 +1,152 @@
 # 第 40 章 · 平台架构与最小可用
 
-测试平台和测试脚本的区别，不在于功能多少，而在于**它得能长期被人改**。这一章先立骨架：路由层、仓储层、服务层，三层各管一件事；骨架立对了，后面加接口管理、用例、计划都只是往里加表。
+平台的第一行代码不是「跑用例」，而是「状态存哪」。`platform_kit` 六个模块共用一套 sqlite 表结构，本章只做地基：项目、表、事务、审计、迁移版本。地基歪了，后面每一章都要打补丁。
 
-## 1. 三层与一条判据
+## 1. 知识地图
 
-| 层 | 只做 | 不做 |
+- 本章的 `store.py` 是 ch41–ch45 的共同底座：配置快照写 `config_snapshots`，接口资产写 `endpoints`，执行结果写 `results`，计划与状态机写 `plans` / `executions`。
+- `ch40_cases.py` 是这一章的可执行样例：建项目、改名留痕、删项目验级联。
+- 上层模块不直接拼 SQL：ch41 用 `Store.tx()` 落快照，ch42 用 `save_endpoints`，ch43 用 `save_result`，ch44 用 `executions` 的唯一索引做幂等。
+- 读完后应能回答：平台最先建哪张表、一次写操作的事务边界在哪、审计为什么不能省、schema 版本怎么挡回滚。
+
+## 2. 核心概念
+
+| 概念 | 一句话定义 | 平台里的落点（文件:行号） |
 | --- | --- | --- |
-| 路由层（`miniweb.py`） | 解析方法/路径/参数，找到 handler | 业务判断、SQL |
-| 仓储层（`ProjectRepo`） | SQL 与事务 | HTTP 状态码、JSON |
-| 服务层（`build_app`） | 参数校验、异常→状态码 | 直接写 SQL |
+| projects | 多项目隔离的最小单位，用例/接口/计划全挂它下面 | `store.py:33-38` |
+| Store | 一个连接 + 事务上下文 + 三个通用查询的薄封装 | `store.py:131-197` |
+| tx() | 成功 commit、异常 rollback 并原样抛出 | `store.py:150-157` |
+| audit_logs / audit() | 谁在什么时候改了什么，detail 可存结构化 JSON | `store.py:115-122`、`store.py:174-182` |
+| schema_version | 迁移位点；库版本比代码新就拒绝启动 | `store.py:16`、`store.py:200-217` |
+| utcnow() | 统一 UTC、秒级、`Z` 后缀的时间戳 | `store.py:126-128` |
+| 外键级联 | 删项目自动带走 cases / endpoints / plans | `store.py:142-143`、`store.py:40-61` |
+| 幂等索引 | `idem_key` 非空时，同一 `(plan_id, idem_key)` 只允许一条 execution | `store.py:89-91` |
+| ID 约定 | 计划 `plan-<n>`、执行 `run-<n>`，人可读 | `__init__.py:16` |
 
-判据只有一条：**换掉框架或换掉存储，另一层不用改**。本章的 `test_repo_is_framework_agnostic` 就在验证这一点——仓储可以脱离 HTTP 单独跑、单独落盘。
+八张表各归一章，读表名就知道该去哪一章找实现：
 
-## 2. 为什么自己写一个迷你 Web 层
+| 表 | 存什么 | 主要写入方 |
+| --- | --- | --- |
+| `projects` | 工作区与 owner | ch40 本章 |
+| `endpoints` | 接口资产，`UNIQUE(project_id, key)` | ch42 |
+| `cases` | 用例与步骤 JSON | ch43 之前的准备 |
+| `plans` | 计划、环境、用例列表、策略 | ch44 |
+| `executions` | 一次计划执行的状态行 | ch44 |
+| `results` | 每个用例的结果与证据 | ch43 产出、ch45 汇总 |
+| `config_snapshots` | 脱敏后的配置快照 | ch41 |
+| `audit_logs` | 操作留痕，自增 id 保序 | ch40 |
 
-不是造轮子，是为了让「框架」变成可以替换的适配层。`miniweb.App` 的用法和 FastAPI 一致：
+## 3. 设计取舍
+
+1. **选 sqlite3 + 手写 SQL，否决 ORM 与纯内存对象。** 内存版「重启即丢」，讲不清状态机与幂等；ORM 会把「一条 SQL 到底做了什么」挡在 Session 后面（`store.py:1-6`、`store.py:132-136`）。
+2. **选 projects 做第一张表，否决先建 cases。** 用例、接口、计划、报告都要归属，先有用例表就得让每个模块自己补 `project_id`，隔离规则会散在五处（`ch40_cases.py:1-6`）。
+3. **选外键级联删除，否决应用层手删五张表。** 手删的顺序、漏表、半途失败都会留下孤儿行；`PRAGMA foreign_keys = ON` 之后一条 DELETE 就够（`ch40_cases.py:54-58`、`store.py:143`）。
+4. **选一个 `meta.schema_version` 键，否决教学版引 Alembic。** 要讲的是「迁移这件事本身」而不是迁移框架；版本只增不减，库比代码新就拒绝启动（`store.py:200-217`）。
+
+前两条决定了「数据模型长什么样」，后两条决定了「出问题时能不能回退」。四条都在为同一件事服务：让平台的错停在能定位的那一层，而不是变成一堆对不上的行。
+
+## 4. 契约
+
+| 函数 / 方法 | 参数 | 返回 | 抛什么 |
+| --- | --- | --- | --- |
+| `Store(db_path=":memory:")` | 路径或内存 | `Store` | 路径不可写时 `sqlite3.OperationalError`；库版本更新时 `RuntimeError` |
+| `Store.tx()` | 无 | 上下文，yield `sqlite3.Connection` | 块内异常原样抛出，先 rollback |
+| `Store.rows(sql, params=())` | SQL、参数元组 | `list[sqlite3.Row]` | `sqlite3.Error` |
+| `Store.one(sql, params=())` | 同上 | `sqlite3.Row \| None` | `sqlite3.Error` |
+| `Store.scalar(sql, params=())` | 同上 | 第一列或 `None` | `sqlite3.Error` |
+| `Store.audit(actor, action, target, detail="")` | detail 可为 str/dict/list | `None` | `sqlite3.Error`；**自带事务** |
+| `Store.close()` | 无 | `None` | 无 |
+| `init_db(conn)` | 连接 | `None` | 版本更新时 `RuntimeError` |
+| `open_store(db_path=":memory:")` | 同上 | `Store` | 同上 |
+| `utcnow()` | 无 | 20 字符、`Z` 结尾 | 无 |
+| `make_project(st, project_id, name, owner="shenle")` | — | `None` | 重名 `sqlite3.IntegrityError` |
+| `rename_project(st, project_id, new_name, actor)` | — | `None` | 项目不存在 `KeyError` |
+| `delete_project(st, project_id, actor="shenle")` | — | `None` | 不存在也静默，只写审计 |
+| `audit_trail(st, target=None)` | 目标过滤 | `list[dict]` | 无 |
+| `schema_version(st)` | — | `int` | 无 |
+
+最常用的一段代码，事务边界就在 `with st.tx()` 这两行之间：
 
 ```python
-app = App()
-
-@app.get("/projects")
-def list_projects(req):
-    return json_response({"items": repo.list()})
+with store.open_store("platform.db") as st:
+    with st.tx() as conn:
+        conn.execute("INSERT INTO projects (id,name,created_at) VALUES (?,?,?)",
+                     ("p1", "电商后台", store.utcnow()))
+    st.audit("shenle", "create", "project:p1", {"name": "电商后台"})
 ```
 
-换成 FastAPI 时，把 `Request/Response` 换成框架的对象、把 `app.handle` 换成 `TestClient`，业务函数几乎原样保留。
+`detail` 的序列化规则：非字符串走 `json.dumps(..., ensure_ascii=False, sort_keys=True)`，所以中文不会变成 `\uXXXX`，同一份内容每次落库的字节序也一致（`store.py:174-182`）。
 
-## 3. 错误码要有语义
-
-| 情况 | 状态码 | 为什么 |
-| --- | --- | --- |
-| name 为空 | 400 | 请求本身不合法 |
-| name 重复 | 409 | 请求合法，与现有资源冲突 |
-| id 不存在 | 404 | 目标资源不存在 |
-| 路由不存在 | 404 | 与「资源不存在」区分靠 body 里的 message |
-
-区分 400 与 409 的价值在于：前端能据此决定「提示用户改输入」还是「提示重名」，而不是统一弹「操作失败」。
-
-## 4. 本章实操
-
-`labs/ch40-platform/`：`miniweb.py`（`Request/Response/Route/App`，支持 `{param}` 路径参数）、`projects.py`（`ProjectRepo` + `build_app`，SQLite 内存或落盘）、`test_app.py`（12 条）。
-
-```bash
-python -m pytest labs/ch40-platform -q
-```
-
-12 条覆盖：健康检查、创建返回 201、空名 400、重名 409、列表有序、取不存在 404、改名成功/重名 409、删除后 404、未知路由 404、仓储脱离 HTTP 可落盘、路径参数与查询参数合并。
+`Store` 的构造里还有两处不能忽略：`check_same_thread=False` 让 ch44 的 worker 线程能共用连接，写操作仍由 `PlanRunner` 的写锁串行化；`PRAGMA foreign_keys = ON` 必须每个连接都开，sqlite 不会记住（`store.py:141-146`）。
 
 ## 5. 常见坑
 
-1. **把 SQL 写在 handler 里**：加一个字段要改十几个地方，而且没法单测。
-2. **异常直接 500**：`ValueError` 一路冒到框架层，前端只看到「服务器错误」。
-3. **状态码全用 200**：靠 body 里的 `code` 区分，HTTP 语义全丢，网关与监控都没法用。
-4. **用 `:memory:` 做唯一存储**：进程重启就没了。测试用内存、线上用文件/库，靠参数切换。
-5. **路径参数与查询参数同名**：本章选择「查询参数优先」，换框架时要注意签名行为不同。
+- **NEVER** 在 `with st.tx()` 里调用 `st.audit()` —— 因为 `audit()` 自己开事务并 commit，会把外层尚未提交的写一起提交；实测外层随后抛异常，项目行仍然留在库里（`store.py:150-157`、`store.py:174-182`）。
+- **NEVER** 省略 `PRAGMA foreign_keys = ON` 就测级联删除 —— 因为 sqlite 默认关闭外键，删项目后 `cases` 会留下孤儿行（`store.py:143`）。
+- **NEVER** 把时间戳写成带微秒的本地时间 —— 因为报告排序、幂等比较、跨机器对齐都会错位；`utcnow()` 固定秒级 UTC 并带 `Z`（`store.py:126-128`）。
+- **NEVER** 假设重名插入会被应用层兜住 —— 因为 `projects.name` 有 UNIQUE 约束，重复插入直接抛 `sqlite3.IntegrityError`（`store.py:35`、`ch40_cases.py:105-111`）。
+- **NEVER** 用 `with open_store()` 包住不走 `tx()` 的写并指望异常回滚 —— 因为 `__exit__` 无条件 `commit()`；实测块内 `conn.execute` 后抛异常，重新打开库那行还在（`store.py:190-197`）。
+- **NEVER** 让旧库直接跑新代码 —— 因为 `init_db` 只拒绝「库比代码新」，旧版本没有迁移分支，只有占位注释（`store.py:213-216`）。
 
-## 6. 自测
+## 6. Skill 封装
 
-1. 三层里哪一层该负责「重名返回 409」？
-2. 为什么仓储层要能脱离 HTTP 单独跑？
-3. 400、409、404 分别对应什么情况？
-4. 用 `:memory:` 的测试为什么不能替代集成测试？
-5. 换成 FastAPI 时，哪一层需要改？
+- 技能名：`shenle-platform-kit`。
+- 触发词：「给平台加张表」「项目/用例/计划到底存哪」「写个落库脚本」「审计留痕」「建库和迁移」「多项目怎么隔离」。
+- 技能片段：技能正文见 `.claude/skills/shenle-platform-kit/SKILL.md`。该文件当前不存在，正文应覆盖：先确认 `projects` 行存在再写业务表；`tx()` 边界与 `audit()` 的自带事务冲突；`schema_version` 的升级流程；级联删除的验收命令；时间戳统一走 `utcnow()`。
+- 关系：技能负责「先做什么、再做什么」的顺序与验收（先 `open_store` → 建项目 → 写业务表 → 补审计 → 跑 `pytest labs/ch40-45-e2e -q`），代码是它调用的执行面（`store.Store`、`ch40_cases.make_project`）。技能里写「建完项目立刻验证 `projects()` 能读到」，对应的就是 `ch40_cases.py:31-32` 这条查询。
 
-## 附：自测答案
+## 7. 本章实操
 
-1. 服务层。仓储只抛 `ValueError("项目名已存在")`，由服务层翻译成 409；这样换存储实现时状态码逻辑不变。
-2. 一是可单测（不用起 HTTP），二是证明仓储不依赖框架，换框架时它不用动。
-3. 400 请求参数不合法；409 与现有资源冲突（重名）；404 目标资源不存在。
-4. 内存库不校验落盘、并发、真实约束与迁移，重启即失，无法覆盖真实数据库行为。
-5. 只改路由层（`miniweb.py` 与入口的适配），服务层函数签名基本不变，仓储层完全不动。
+命令：
 
-## 学生常问
+```powershell
+cd E:\ailearning\shenle-ai-qa; .\.venv\Scripts\python.exe labs\ch40-platform\ch40_cases.py
+```
 
-Q：为什么不用 Django 一把梭？
+真实输出（Windows 终端先设 UTF-8，否则中文显示为乱码）：
 
-A：Django 的 ORM 与路由耦合更深，小平台改起来反而重。分层清晰的小框架更容易讲清「哪一层出问题」。
+```text
+项目： [{"id": "p1", "name": "电商后台", "owner": "shenle"}, {"id": "p2", "name": "支付网关", "owner": "shenle"}]
+审计： [{"actor": "shenle", "action": "create", "target": "project:p1", "detail": "{\"name\": \"电商后台\"}"}, {"actor": "shenle", "action": "rename", "target": "project:p1", "detail": "{\"to\": \"电商中台\"}"}]
+删项目后剩余项目： 1 用例： 0
+schema： 1
+```
 
-Q：SQLite 能上生产吗？
+四行分别对应四件事：建了两个项目；改名写出 `create` + `rename` 两行审计；删 `p1` 后 `p2` 还在、`cases` 被级联清空；schema 版本读出 1。
 
-A：单机、低并发、读多的内部平台可以；一旦要多实例部署就要换 PostgreSQL，这也是为什么仓储层要独立。
+整组串起来跑一遍是：
 
-Q：平台第一天就该有权限吗？
+```powershell
+cd E:\ailearning\shenle-ai-qa; .\.venv\Scripts\python.exe -m pytest labs/ch40-45-e2e -q
+```
 
-A：不需要完整 RBAC，但至少要有「一个 API key 或登录态」，否则内网谁都能删项目。
+```text
+...................                                                      [100%]
+22 passed in 0.49s
+```
 
-## 面试题
+19 条覆盖配置、资产、执行、计划、报告五段，顺序被固定死：配置先于资产、资产先于执行、执行先于报告。改坏任何一处契约，这组用例先红。
 
-Q：设计一个测试平台，你怎么分层？
+## 8. 自测问答
 
-A：接入层（路由/鉴权）、服务层（校验与编排）、领域层（项目/用例/计划）、仓储层（SQL）、执行层（跑用例、发通知）。层间单向依赖，执行层通过接口回调，避免与 Web 层耦合。
+**Q1：为什么第一张表是 projects，而不是 cases？**
+A：用例、接口、计划、报告都要有归属。先建 cases 就意味着后面每张表都得自己补 `project_id` 和隔离条件，规则会散落；先有 projects，外键一处声明即可（`store.py:33-61`）。反过来验证：把 `cases` 的 `project_id` 去掉，`endpoints` 和 `plans` 马上也要各加一份归属字段。
 
-Q：接口为什么要有语义化状态码？
+**Q2：`tx()` 里抛异常时，已经执行的 DELETE 会怎样？**
+A：`tx()` 捕获异常后先 `rollback()` 再原样抛出，DELETE 不生效；调用方能拿到原始异常类型（`store.py:150-157`）。注意 `rollback()` 撤的是**当前连接**上未提交的全部语句，不只是 `with` 块里的最后一条。
 
-A：网关、监控、前端都依赖状态码做判断；全用 200 会让重试、告警、缓存全部失效。
+**Q3：`audit()` 为什么允许 `detail` 直接收 dict？**
+A：调用方十次有九次想写结构化内容，强制拼字符串会让字段名和转义各写一遍；统一 `json.dumps(..., sort_keys=True)` 后，审计可以按字段查询（`store.py:174-182`）。
 
-Q：怎么保证平台的改动不破坏已有功能？
+**Q4：删项目会带走哪些数据？靠什么保证？**
+A：`cases`、`endpoints`、`plans` 通过 `ON DELETE CASCADE` 跟随；`executions` 跟 `plans`、`results` 跟 `executions` 继续级联。前提是连接开了 `PRAGMA foreign_keys = ON`（`store.py:40-104`、`store.py:143`）。
 
-A：三件事：服务层纯函数化便于单测；仓储可替换（内存/文件）便于集成测试；每次改动跑全量 `pytest` 并用同一套 HTTP 用例回归。
+**Q5：库里的 `schema_version` 比代码大，为什么拒绝启动而不是降级？**
+A：那说明有人用新代码迁过库，旧代码不认识新增的表/列，继续写会破坏数据。`init_db` 直接抛 `RuntimeError`，把回滚交给运维而不是赌运气（`store.py:213-215`）。
 
-## 延伸知识
+## 9. 延伸知识
 
-- 表结构变更用「启动时 `CREATE TABLE IF NOT EXISTS` + 增量 ALTER」就够内部平台用，但要记版本号。
-- 仓储层方法命名用领域语言（`rename` 而不是 `update_name`），换存储时语义不变。
-- 路由参数校验可以抽成装饰器，避免每个 handler 重复写。
-- 统一响应体 `{items: [...]}` 比裸数组好扩展（加分页、加 total）。
-- 204 响应不能带 body，这个坑在第 40 章就踩一次，后面所有删除接口都照此写。
+- `store.py:89-91` 的 `idx_executions_idem` 是「同一计划 + 同一幂等键只允许一条执行」的库级保证，ch44 的 `submit()` 靠它兜住并发重复提交。
+- `store.py:144-145` 只对文件库开 WAL，`:memory:` 跳过；内存库的 `journal_mode` 恒为 `memory`，设了也不生效。
+- `ch40_cases.py:129-138` 的 `test_cascade_delete_takes_cases` 与 `ch40_cases.py:141-150` 的 `test_foreign_key_enforced` 是级联与外键的可执行证据，比文档描述可靠。
+- `__init__.py:14-18` 定了错误分类：配置/资产错误退出码 2，执行失败退出码 1，断言失败不算异常。本章的 `RuntimeError` 是唯一没归类的例外（见第 5 段最后一条）。

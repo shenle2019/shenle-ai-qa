@@ -96,7 +96,7 @@ features:
 | 38 | AI 辅助性能分析 | ch38 | labs/ch38-ai |
 | 39 | 性能平台收口 | ch39 | labs/ch39-perf-platform |
 
-735 条 pytest 用例（720 条离线全绿 + 15 条真机用例在未接手机时自动跳过），六十二个实操都能单独运行：
+783 条 pytest 用例（768 条离线全绿 + 15 条真机用例在未接手机时自动跳过），六十二个实操都能单独运行：
 
 ```powershell
 python -m pytest labs -q

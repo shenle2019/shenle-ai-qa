@@ -68,18 +68,18 @@
 | 38 | `labs/ch38-ai` | 异常/聚类/提示词 | 8 |
 | 39 | `labs/ch39-perf-platform` | 配置/门槛/报告 | 9 |
 
-合计 **735 条测试**（720 条离线全绿，15 条真机用例需连接安卓设备）。
+合计 **783 条测试**（768 条离线全绿，15 条真机用例需连接安卓设备）。
 
 ## 第六阶段 · AI 测试平台与工具
 
 | 章 | 实操目录 | 覆盖的知识点 | 测试 |
 | --- | --- | --- | --- |
-| 40 | `labs/ch40-platform` | 微型 Web 框架、路由、项目 CRUD | 12 |
-| 41 | `labs/ch41-config` | 配置分层、`${VAR}` 展开、密钥脱敏 | 8 |
-| 42 | `labs/ch42-assets` | OpenAPI 导入、四条一致性规则 | 8 |
-| 43 | `labs/ch43-executor` | 关键字执行、变量渲染、失败即停 | 8 |
-| 44 | `labs/ch44-plans` | 计划状态机、异步 worker、重试 | 8 |
-| 45 | `labs/ch45-report` | Markdown/JUnit 报告、阈值门槛、退出码 | 8 |
+| 40 | `labs/ch40-platform` | 微型 Web 框架、路由、项目 CRUD | 22 |
+| 41 | `labs/ch41-config` | 配置分层、`${VAR}` 展开、密钥脱敏 | 14 |
+| 42 | `labs/ch42-assets` | OpenAPI 导入、六条一致性规则 | 12 |
+| 43 | `labs/ch43-executor` | 关键字执行、变量渲染、失败即停 | 12 |
+| 44 | `labs/ch44-plans` | 计划状态机、异步 worker、重试 | 10 |
+| 45 | `labs/ch45-report` | Markdown/JUnit 报告、阈值门槛、退出码 | 11 |
 | 46 | `labs/ch46-toolchain` | 技能注册、CLI 安装、命名净化 | 23 |
 
 ## 第七阶段 · AI 应用与 Agent 专项测试

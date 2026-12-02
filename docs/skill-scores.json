@@ -285,6 +285,21 @@
     "dir": "shenle-device-record"
   },
   {
+    "name": "shenle-platform-kit",
+    "lines": 98,
+    "desc_len": 222,
+    "D1": 17,
+    "D2": 15,
+    "D3": 13,
+    "D4": 15,
+    "D5": 14,
+    "D6": 12,
+    "D7": 10,
+    "D8": 15,
+    "total": 111,
+    "dir": "shenle-platform-kit"
+  },
+  {
     "name": "shenle-report-generate-html",
     "lines": 185,
     "desc_len": 262,
