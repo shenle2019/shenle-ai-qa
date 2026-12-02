@@ -1,17 +1,17 @@
-## 端到端例子（示例项目-读书屋）
+## 端到端例子（`labs/ch46-toolchain/examples/project_data`）
 
 **输入**：
-- plan: `AI-自动化测试计划/plan-web-20260921-224910-登录并修改用户昵称（接口版）/meta.yaml`
-- plan.environmentKey = `读书屋-测试`
-- plan.flows[0] = `{sourceFlowId: f7d8a3b2-..., sourceFlowFile: f7d8a3b2-...yaml}`
+- plan: `AI-自动化测试计划/plan-api-demo/meta.yaml`
+- plan.environmentKey = `示例-测试`
+- plan.flows[0] = `{sourceFlowId: flow-login-001, sourceFlowFile: flow-login.yaml}`
 
 **执行轨迹**：
 
 ```
-[INIT] 加载 env_var.yaml → {api_project_url: http://novel.hctestedu.com, test_username: 15096268001, test_password: 123456}
+[INIT] 加载 env_var.yaml → {api_project_url: http://127.0.0.1:8765, test_username: 15000000000, test_password: 123456}
 
-[flow 1/1] 打开 AI-自动化测试编排/f7d8a3b2-...yaml
-  case_flow: "登录并修改用户昵称"
+[flow 1/1] 打开 AI-自动化测试编排/flow-login.yaml
+  case_flow: "登录并改昵称"
     task 1/3: 生成用户昵称
       type=dynamic-function, source_id=generate_nickname
       → 读 AI-动态函数管理/通用工具/generate_nickname.py
@@ -27,15 +27,15 @@
            正确账号 = {{test_username}}   → '15096268001'
            正确密码 = {{test_password}}   → '123456'
       → 渲染 request：
-           url  = {{api_project_url}}/user/login = 'http://novel.hctestedu.com/user/login'
+           url  = {{api_project_url}}/user/login = 'http://127.0.0.1:8765/user/login'
            body.username = {{正确账号}} = '15096268001'
            body.password = {{正确密码}} = '123456'
-      → 发 POST，校验 expected
-      → 从响应抽 output_datas：$.data.token → 写入 {登录Token: "<jwt>"}
+      → 发 POST，校验 expected（status 200 + $.data.token 非空）
+      → 从响应抽 output_datas：$.data.token → 写入 {登录Token: "<token>"}
 
-    task 3/3: 正常更新用户昵称
+    task 3/3: 更新昵称
       type=api, source_id=c3d4e5f64789aabbccddeeff001ab12
-      → 读 AI-自动化测试用例/api/user/正常更新用户昵称.yaml
+      → 读 AI-自动化测试用例/api/user/更新昵称.yaml
       → task.input_datas：
            登录Token = {{登录Token}}        ← 从 task 2 的输出拿
            新昵称    = {{新昵称}}           ← 从 task 1 的输出拿

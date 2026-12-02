@@ -4,7 +4,7 @@ title: Skills 库
 
 # Skills 库
 
-平台在用的 21 个技能，全部可直接读全文、也可下载原始文件（zip 内含 `SKILL.md` 与 references）。
+平台在用的 22 个技能，全部可直接读全文、也可下载原始文件（zip 内含 `SKILL.md` 与 references）。
 
 | 技能 | 一句话说明 | 正文 | references | 打开 |
 | --- | --- | --- | --- | --- |
@@ -19,6 +19,7 @@ title: Skills 库
 | `shenle-device-record` | Use when the user wants to record UI from a real Android de… | 125 行 | 2 | [预览](/skills/shenle-device-record) · [下载 zip](/skills/shenle-device-record.zip) |
 | `shenle-dynamic-function-generator` | 需要为测试平台动态生成可复用函数（数据处理、断言、适配器）时时使用。支持 generator, 动态函数, 代码生成,… | 293 行 | 2 | [预览](/skills/shenle-dynamic-function-generator) · [下载 zip](/skills/shenle-dynamic-function-generator.zip) |
 | `shenle-mitmproxy-record` | 使用场景：用 mitmproxy 代理录制 HTTP/HTTPS 流量，产出可归档的请求清单（.json）与接口资产，… | 253 行 | 0 | [预览](/skills/shenle-mitmproxy-record) · [下载 zip](/skills/shenle-mitmproxy-record.zip) |
+| `shenle-platform-kit` | 用一套纯标准库的参考实现造 AI 测试平台：配置分层与脱敏、OpenAPI 资产校验、用例执行器、异步计划队列、报告与… | 101 行 | 1 | [预览](/skills/shenle-platform-kit) · [下载 zip](/skills/shenle-platform-kit.zip) |
 | `shenle-report-generate-html` | 使用场景：跑完 shenle-ai-test-runner 之后，要把 allure-results 的 JSON 渲… | 188 行 | 1 | [预览](/skills/shenle-report-generate-html) · [下载 zip](/skills/shenle-report-generate-html.zip) |
 | `shenle-test-flow-builder` | 把若干接口或页面步骤编排成一条可重复执行的测试流程时时使用。支持 flow, step, yaml, 编排, 断言, … | 265 行 | 4 | [预览](/skills/shenle-test-flow-builder) · [下载 zip](/skills/shenle-test-flow-builder.zip) |
 | `shenle-test-plan-generator` | 需要从需求或接口清单生成测试计划、拆出用例范围与排期时时使用。支持 plan, 用例范围, 优先级, 排期, 风险 相… | 171 行 | 4 | [预览](/skills/shenle-test-plan-generator) · [下载 zip](/skills/shenle-test-plan-generator.zip) |
