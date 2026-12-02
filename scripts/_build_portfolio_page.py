@@ -13,6 +13,8 @@ MODULES = DATA["modules"]
 
 STATUS = {"done": "已完成", "progress": "进行中", "planned": "待开始"}
 
+PLATFORM_ORIGIN = "https://ai-qa-lab-production.up.railway.app"
+
 FUNCTION_PAGES = [
     ("项目概览", "全平台聚合：项目 / 用例 / 计划 / 执行 / 缺陷", "ch40"),
     ("需求管理", "上传需求 → AI 拆功能清单、界面描述、待澄清", "ch47"),
@@ -69,7 +71,7 @@ def card(m: dict) -> str:
         f'<span>★ {m["stars"]}</span></p>\n'
         '  <div class="pf-links">'
         f'<a href="..{m["site"]["chapter"]}">{m["site"]["chapter_label"]}</a>'
-        f'<a href="{m["site"]["platform"]}" target="_blank" rel="noreferrer">平台里的页面</a>'
+        f'<a href="{PLATFORM_ORIGIN}{m["site"]["platform"]}" target="_blank" rel="noreferrer">平台里的页面</a>'
         f"{extra}</div>\n"
         "</article>"
     )

@@ -1,0 +1,37 @@
+{
+  "search": {
+    "验收看板": {
+      "count": 0,
+      "titles": []
+    },
+    "看板": {
+      "count": 0,
+      "titles": []
+    },
+    "平台验收": {
+      "count": 0,
+      "titles": []
+    },
+    "ACCEPTANCE": {
+      "count": 0,
+      "titles": []
+    }
+  },
+  "trailing_slash_status": {
+    "/chapters/ch01/": {
+      "status": 404
+    },
+    "/chapters/ch55/": {
+      "status": 404
+    },
+    "/labs/": {
+      "status": 200
+    },
+    "/skills/": {
+      "status": 200
+    },
+    "/platform/": {
+      "status": 200
+    }
+  }
+}

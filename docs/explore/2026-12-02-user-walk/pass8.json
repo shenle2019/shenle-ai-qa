@@ -1,0 +1,56 @@
+{
+  "home_ctas": [
+    {
+      "text": "从第一章开始（知识库）",
+      "href": "/shenle-ai-qa/chapters/ch01"
+    },
+    {
+      "text": "看实操记录",
+      "href": "/shenle-ai-qa/labs/"
+    },
+    {
+      "text": "在线运行",
+      "href": "/shenle-ai-qa/labs/playground"
+    },
+    {
+      "text": "Skills 库",
+      "href": "/shenle-ai-qa/skills/"
+    }
+  ],
+  "notfound_exits": [
+    [
+      "去知识库",
+      "/shenle-ai-qa/chapters/"
+    ],
+    [
+      "看实操",
+      "/shenle-ai-qa/labs/"
+    ],
+    [
+      "Skills 库",
+      "/shenle-ai-qa/skills/"
+    ],
+    [
+      "回首页",
+      "/shenle-ai-qa/"
+    ]
+  ],
+  "notfound_exit1_landing": "/shenle-ai-qa/chapters/",
+  "card_external_links": [
+    "https://github.com/atinfo/awesome-test-automation",
+    "/ui/#/methodology",
+    "https://github.com/pytest-dev/pytest",
+    "/ui/#/testcases"
+  ],
+  "ch62_pager_count": 2,
+  "ch62_pager": [
+    [
+      "/shenle-ai-qa/chapters/ch61",
+      "上一篇 61 协作模式与 GRR 质量闭环"
+    ],
+    [
+      "/shenle-ai-qa/skills/",
+      "下一篇 Skills 库（可预览下载）"
+    ]
+  ]
+}

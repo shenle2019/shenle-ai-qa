@@ -1,0 +1,95 @@
+{
+  "card_clicks": [
+    {
+      "card": 1,
+      "href": "../chapters/ch55",
+      "final_url": "/chapters/ch55",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 2,
+      "href": "../chapters/ch01",
+      "final_url": "/chapters/ch01",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 3,
+      "href": "../chapters/ch08",
+      "final_url": "/chapters/ch08",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 4,
+      "href": "../chapters/ch16",
+      "final_url": "/chapters/ch16",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 5,
+      "href": "../chapters/ch24",
+      "final_url": "/chapters/ch24",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 6,
+      "href": "../chapters/ch32",
+      "final_url": "/chapters/ch32",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 7,
+      "href": "../chapters/ch40",
+      "final_url": "/chapters/ch40",
+      "h1": "平台验收看板\n​"
+    },
+    {
+      "card": 8,
+      "href": "../chapters/ch47",
+      "final_url": "/chapters/ch47",
+      "h1": "平台验收看板\n​"
+    }
+  ],
+  "skills": {
+    "rows": 22,
+    "zip_links": 22,
+    "first_zip": "/shenle-ai-qa/skills/playwright-cli.zip",
+    "zip_url": "https://shenle2019.github.io/shenle-ai-qa/skills/playwright-cli.zip",
+    "zip_status": 200
+  },
+  "search": {
+    "shenle-platform-kit": 16,
+    "验收看板": 0,
+    "Task Spec": 16,
+    "TTFT": 16
+  },
+  "deep_links": {
+    "/chapters/ch40/": {
+      "status": 404,
+      "url": "/chapters/ch40",
+      "h1": "",
+      "title": "40 平台总览：8 个模块与最小可用 | shenle · AI 测试全栈"
+    },
+    "/CHAPTESRS": {
+      "status": 404,
+      "url": "/CHAPTESRS",
+      "h1": "这个地址没有页面",
+      "title": "404 | shenle · AI 测试全栈"
+    },
+    "/platform": {
+      "status": 200,
+      "url": "/platform/",
+      "h1": "平台验收看板\n​",
+      "title": "平台验收看板 | shenle · AI 测试全栈"
+    },
+    "/chapters/ch40#0-平台全景-8-个模块-一套验收标准": {
+      "status": 200,
+      "url": "/chapters/ch40#0-%E5%B9%B3%E5%8F%B0%E5%85%A8%E6%99%AF-8-%E4%B8%AA%E6%A8%A1%E5%9D%97-%E4%B8%80%E5%A5%97%E9%AA%8C%E6%94%B6%E6%A0%87%E5%87%86",
+      "h1": "第 40 章 · 平台总览：8 个模块与最小可用",
+      "title": "40 平台总览：8 个模块与最小可用 | shenle · AI 测试全栈"
+    }
+  },
+  "ch40_module7_click": {
+    "href": "/shenle-ai-qa/chapters/ch40",
+    "final_url": "/chapters/ch40"
+  }
+}
