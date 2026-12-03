@@ -39,3 +39,28 @@
 .VPDocFooter .last-updated {
   display: none;
 }
+
+/* 每章页脚的「本章编号」：便于搜索与复制分享 */
+.chapter-code {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--vp-c-divider);
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+}
+.chapter-code code {
+  font-size: 12px;
+}
+
+/* 窄屏表格：字号降一档，横向可滑，右侧留一点阴影暗示还有内容 */
+@media (max-width: 640px) {
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+    font-size: 12.5px;
+  }
+  .vp-doc th,
+  .vp-doc td {
+    padding: 6px 8px;
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "trailing_slash": {
+    "/chapters/ch40/": {
+      "status": 404,
+      "final": "/chapters/ch40"
+    },
+    "/chapters/ch01/": {
+      "status": 404,
+      "final": "/chapters/ch01"
+    },
+    "/skills/playwright-cli/": {
+      "status": 404,
+      "final": "/skills/playwright-cli"
+    }
+  },
+  "search": {
+    "验收看板": {
+      "count": 16,
+      "top": [
+        "平台验收看板",
+        "平台验收看板",
+        "这张看板怎么保证不漂"
+      ]
+    },
+    "ch40": {
+      "count": 16,
+      "top": [
+        "测试全栈知识库",
+        "第六阶段 · AI 测试平台与工具",
+        "第六阶段 · AI 测试平台与工具"
+      ]
+    },
+    "TTFT": {
+      "count": 16,
+      "top": [
+        "第 48 章 · AI 性能：TTFT、TPOT 与并发",
+        "第 48 章 · AI 性能：TTFT、TPOT 与并发",
+        "4. 长上下文退化曲线"
+      ]
+    },
+    "平台验收": {
+      "count": 16,
+      "top": [
+        "平台验收看板",
+        "第 40 章 · 平台总览：8 个模块与最小可用",
+        "0. 平台全景：8 个模块，一套验收标准"
+      ]
+    }
+  },
+  "chapter_code_visible": true,
+  "ch41_title": "41 项目配置与环境上下文 | shenle · AI 测试全栈",
+  "narrow_ch40": {
+    "page_overflow": 0,
+    "table_overflow": 101,
+    "font_size": "12.5px"
+  }
+}

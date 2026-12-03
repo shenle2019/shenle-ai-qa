@@ -1,5 +1,20 @@
 import { defineConfig } from 'vitepress'
 
+// 中文按单字切词：MiniSearch 默认做前缀匹配，「验收看板」搜不到「平台验收看板」。
+// 切成单字后任意子串都能命中，代价是索引略大（本站页面量级无感）。
+const cjkTokenize = (text: string): string[] => {
+  const tokens: string[] = []
+  for (const chunk of text.split(/[\s\p{P}\p{S}]+/u)) {
+    if (!chunk) continue
+    if (/[\u3400-\u9FFF\uF900-\uFAFF]/.test(chunk)) {
+      for (const ch of chunk) tokens.push(ch)
+    } else {
+      tokens.push(chunk.toLowerCase())
+    }
+  }
+  return tokens
+}
+
 export default defineConfig({
   ignoreDeadLinks: true,
   lang: 'zh-CN',
@@ -13,6 +28,12 @@ export default defineConfig({
     search: {
       provider: 'local',
       options: {
+        miniSearch: {
+          options: {
+            tokenize: cjkTokenize,
+            processTerm: (term: string) => term.toLowerCase()
+          }
+        },
         translations: {
           button: { buttonText: '搜索', buttonAriaLabel: '搜索' },
           modal: {
