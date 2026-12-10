@@ -281,6 +281,66 @@ python -m pytest labs/ch48-token-perf -q            # 11 passed
 - 计时模型来自 `labs/_shared/llm_sim.py` 的 `FakeLLM`（`latency_ms` 是首字、`tpot_ms` 是续写），公式与它一致；输出长度受模拟器限制（回显 prompt 约 24 token），所以「长输出耗时」用同一套公式推算并标注。
 - 想换成真实模型：把 `FakeLLM` 换成你的 HTTP 客户端，记录 `ttft_ms`（第一个 SSE chunk 到达）和 `tpot_ms`（后续 chunk 间隔中位数）即可，其余代码不用改。
 
+## 补一节：把耗时采集接到真实模型上
+
+前面的数都是模拟器算的，这一节做真接：同一套指标，喂给真模型。代码在 `labs/ch48-token-perf/section_real_probe.py`，离线跑通、真实接口留了口子。
+
+### 1. 采集器只做一件事：别在业务代码里散着计时
+
+三条纪律：计时只发生在采集器里；调用器可注入（离线用慢函数、线上换 httpx）；采样结果进 `Sample` 而不是散落的 dict。
+
+```python
+@dataclass
+class Sample:
+    ttft_ms: int
+    total_ms: int
+    completion_tokens: int
+    prompt_tokens: int
+
+def reap(caller, prompts):
+    samples = []
+    for prompt in prompts:
+        first, text, usage = caller(prompt)      # caller 返回「首字耗时 / 之后耗时 / usage」
+        samples.append(Sample(first, first + text,
+                              usage.get("completion_tokens", 0),
+                              usage.get("prompt_tokens", 0)))
+    return samples
+```
+
+`caller` 的返回约定决定了这套代码能不能换供应商：只要它交出「首字毫秒 + 其余毫秒 + usage」，OpenAI、通义、本地 vLLM 都是同一个入口。
+
+### 2. 真实接口：非流式根本拿不到 TTFT
+
+```python
+req = urllib.request.Request(
+    f"{base}/chat/completions",
+    data=json.dumps({"model": model, "messages": [...], "max_tokens": 64}).encode(),
+    headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+)
+start = time.perf_counter()
+with urllib.request.urlopen(req, timeout=30) as resp:
+    payload = json.loads(resp.read())
+total_ms = round((time.perf_counter() - start) * 1000)
+```
+
+这一跑只得到 `total_ms` 和 `usage`。TTFT 必须 `stream=true`，否则你拿到的「响应时间」其实是「首字 + 全部 token + 网络往返」的一次总和。这是最常见的口径错误：**用非流式接口测出来的平均值，去和别人的 TTFT 比**。
+
+本地跑（没有配 key 时会优雅跳过，不会报错）：
+
+```text
+摘要: {"n": 3, "ttft_p50": 120, "ttft_p95": 120, "total_p50": 216, "total_p95": 216, "tokens": 39, "tpot_ms": 8.0}
+单条: [(120, 216), (120, 216), (120, 216)]
+真实接口: {"skipped": "没有 LLM_API_KEY，跳过真实接口采集"}
+```
+
+### 3. 这三条必须写进报告
+
+- **p50 和 p95 一起给**：只给均值等于把最差用户体验抹掉。
+- **TTFT 与 TPOT 分开**：用户先感知首字，再感知吐字速度，两者优化手段不同。
+- **写清采样条件**：并发数、输入长度、输出上限、是否流式，缺一项这组数就不可复比。
+
+配了 key 之后，把 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` 三个环境变量设上，同一份代码就能采真实耗时；采集结果建议连同 `model` 与时间戳一起入库，否则三个月后没人知道这份报告是哪个版本跑出来的。
+
 ## 自测
 
 1. 为什么报告里只写 QPS 和平均 RT 的性能测试等于没测？
