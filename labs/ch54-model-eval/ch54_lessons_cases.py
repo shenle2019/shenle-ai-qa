@@ -404,8 +404,8 @@ META = {
     ),
     "drill_lead": "本章实验都在 `labs/ch54-model-eval/`：",
     "drill": [
-        ("ch54_lessons_cases.py", "33 讲最小示例，一次跑完打印全部真实输出"),
-        ("test_ch54_eval.py", "把断言部分固化成测试"),
+        "`ch54_lessons_cases.py`——33 讲最小示例，一次跑完打印全部真实输出",
+        "`test_ch54_eval.py`——把断言部分固化成测试",
     ],
     "run": [
         (".venv\\Scripts\\python.exe labs/ch54-model-eval/ch54_lessons_cases.py", "看所有讲次输出"),
