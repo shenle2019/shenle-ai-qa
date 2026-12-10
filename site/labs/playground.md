@@ -17,6 +17,10 @@ import {
   platformExecutor,
   platformQueue,
   platformReport,
+  aiPromptInterface,
+  aiLatencyBudget,
+  aiRegressionDiff,
+  aiRagRetrieval,
   platformGate,
 } from '../.vitepress/theme/samples'
 </script>
@@ -25,7 +29,7 @@ import {
 
 这里不用装 Python：代码在浏览器里用 CPython（WebAssembly 版）执行，点一下就跑，输出直接回显。
 
-首次运行会下载一次运行时（约 12 MB），之后走缓存，几乎瞬开；整页共用同一份运行时，所以第二段起是秒开的。全页 14 段样例：前六段是语言基础，第 7–8 段是 AI 应用（上下文窗口、token 延迟），第 9–14 段是平台零件（配置展开、资产校验、执行器断言、计划队列、报告门槛、GRR 与 Task Spec 也各占两段）。
+首次运行会下载一次运行时（约 12 MB），之后走缓存，几乎瞬开；整页共用同一份运行时，所以第二段起是秒开的。全页 18 段样例：前六段是语言基础，第 7–8 段是 AI 应用（上下文窗口、token 延迟），第 9–14 段是平台零件（配置展开、资产校验、执行器断言、计划队列、报告门槛、GRR 与 Task Spec 也各占两段），第 15–18 段是 AI 专项（Prompt 接口化、性能预算、回归对比、RAG 检索）。
 
 代码框可以随便改。两点先记住：只支持标准库（requests、pytest 这类装了也跑不了）；别写 while True——浏览器里跑死循环会把这个标签页卡住，刷新才能恢复。
 
@@ -810,6 +814,22 @@ for label, items in GROUPS:
 </ClientOnly>
 
 </details>
+
+## 15. Prompt 是接口：写不出 assert 就是没需求
+
+<Playground :code="aiPromptInterface" :height="360" />
+
+## 16. 性能预算：首字、续写、端到端
+
+<Playground :code="aiLatencyBudget" :height="320" />
+
+## 17. 回归对比：一致、语义偏移、能力退化
+
+<Playground :code="aiRegressionDiff" :height="340" />
+
+## 18. RAG 检索：先看分数再怪模型
+
+<Playground :code="aiRagRetrieval" :height="360" />
 
 ## 说明
 
