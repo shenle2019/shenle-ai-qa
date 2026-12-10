@@ -99,14 +99,14 @@
 
 | 章 | 实操目录 | 覆盖的知识点 | 测试 |
 | --- | --- | --- | --- |
-| 55 | `labs/ch55-collab-value` | 痛点量化、ROI 与回本轮次、缺陷逃逸率、四层能力取最短板 | 16 |
-| 56 | `labs/ch56-tool-triangle` | 任务形状选工具、破坏性动作拦截、边界四问、批量分派 | 18 |
-| 57 | `labs/ch57-skill-engineering` | frontmatter 校验、四维 20 分打分、反模式带原因、正文瘦身阈值 | 16 |
-| 58 | `labs/ch58-case-pipeline` | 需求拆功能点、三件套测试点、用例编号、覆盖率缺口、去重与优先级 | 16 |
-| 59 | `labs/ch59-prompt-engineering` | 七槽检查、含糊词拦截、思维链幂等、稳定性采样、模板缺参报错 | 19 |
-| 60 | `labs/ch60-task-spec` | 七要素校验、五类致命缺陷映射、六类模板、AGENTS.md 八写 | 20 |
-| 61 | `labs/ch61-grr-loop` | GRR 三终止条件、停滞检测、交人判定、四象限选模式 | 17 |
-| 62 | `labs/ch62-review-gate` | 三层门禁、退回重入、越权交接、不可逆动作确认令牌 | 23 |
+| 55 | `labs/ch55-collab-value` | 痛点量化、ROI 回本轮次、缺陷逃逸率、四层能力取最短本 | 33 |
+| 56 | `labs/ch56-tool-triangle` | 任务形状选工具、IDE/CLI/Agent 分工、破坏性动作拦截 | 13 |
+| 57 | `labs/ch57-cli-toolchain` | 终端基础、CLI 安装与配置、四组常用命令、记忆工具 | 8 |
+| 58 | `labs/ch58-skill-doc-pipeline` | 需求拆功能点、三件套测试点、用例编号、覆盖率缺口 | 9 |
+| 59 | `labs/ch59-prompt-engineering` | 小需求直出、大需求拆分、Web 录制补定位、接口契约与录制 | 47 |
+| 60 | `labs/ch60-prompt-engineering` | 四段结构、四策略、四技巧、回归集与稳定性 | 26 |
+| 61 | `labs/ch61-task-spec` | 七要素、五类致命缺陷、协同链路、六类模板 | 8 |
+| 62 | `labs/ch62-rules-grr` | 八写、十二原则、三种协作模式、终止条件、四象限 | 16 |
 
 ## 怎么跑
 

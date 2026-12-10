@@ -148,13 +148,15 @@ export default defineConfig({
           text: '第八阶段 · AI 协作模式与质量工程',
           items: [
             { text: '55 从「手工作坊」到「AI 工厂」：价值、场景与工具边界', link: '/chapters/ch55' },
-            { text: '56 工具三角：IDE、CLI、Agent 的边界', link: '/chapters/ch56' },
-            { text: '57 Skill 工程：能力包与结构检查', link: '/chapters/ch57' },
-            { text: '58 AI 用例生成流水线：拆分到覆盖', link: '/chapters/ch58' },
-            { text: '59 提示词工程：七槽结构与稳定性', link: '/chapters/ch59' },
-            { text: '60 Task Spec 与规则文件', link: '/chapters/ch60' },
-            { text: '61 协作模式与 GRR 质量闭环', link: '/chapters/ch61' },
-            { text: '62 三层审核门禁与多 Agent 交接', link: '/chapters/ch62' },
+            { text: '56 工具三角：IDE、命令行与 Agent 的分工', link: '/chapters/ch56' },
+            { text: '57 命令行工具链：终端基础与 CLI 实操', link: '/chapters/ch57' },
+            { text: '58 能力包工程：从 Skill 结构到文档流水线', link: '/chapters/ch58' },
+            { text: '59 AI 生成测试用例：从一段需求到可签字的用例', link: '/chapters/ch59' },
+            { text: '60 提示词工程：把要求说清楚到模型不会误解', link: '/chapters/ch60' },
+            { text: '61 Task Spec：把一次任务写成可验收的说明书', link: '/chapters/ch61' },
+            { text: '62 规则文件与 GRR：让 AI 每次都按同一套标准交付', link: '/chapters/ch62' },
+            { text: '63 三层审核门禁与多 Agent 交接边界', link: '/chapters/ch63' },
+            { text: '64 上下文管理与 AI 测试工程化', link: '/chapters/ch64' },
           ]
         },
         {

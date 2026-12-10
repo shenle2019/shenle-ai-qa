@@ -21,7 +21,7 @@ def load(path: Path):
 
 def main() -> None:
     chapter = sys.argv[1]
-    path = next((ROOT / "labs").glob(f"{chapter}-*")) / f"{chapter}_lessons_cases.py"
+    path = next((ROOT / "labs").glob(f"{chapter}-*/{chapter}_lessons_cases.py"))
     module = load(path)
     lessons = module.LESSONS
     short = []
