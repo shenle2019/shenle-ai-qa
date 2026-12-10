@@ -141,7 +141,7 @@ export default defineConfig({
             { text: '51 安全与合规：注入、泄露、越权', link: '/chapters/ch51' },
             { text: '52 MCP 工具调用测试', link: '/chapters/ch52' },
             { text: '53 Agent：规划、循环、记忆与不可逆', link: '/chapters/ch53' },
-            { text: '54 大模型评估与部署', link: '/chapters/ch54' },
+            { text: '54 大模型评估、部署与选型', link: '/chapters/ch54' },
           ]
         },
         {
