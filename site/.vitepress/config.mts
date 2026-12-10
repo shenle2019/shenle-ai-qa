@@ -147,7 +147,7 @@ export default defineConfig({
         {
           text: '第八阶段 · AI 协作模式与质量工程',
           items: [
-            { text: '55 从手工作坊到 AI 工厂：把价值算成账', link: '/chapters/ch55' },
+            { text: '55 从「手工作坊」到「AI 工厂」：价值、场景与工具边界', link: '/chapters/ch55' },
             { text: '56 工具三角：IDE、CLI、Agent 的边界', link: '/chapters/ch56' },
             { text: '57 Skill 工程：能力包与结构检查', link: '/chapters/ch57' },
             { text: '58 AI 用例生成流水线：拆分到覆盖', link: '/chapters/ch58' },
