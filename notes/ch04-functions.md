@@ -91,8 +91,8 @@ append_bad.__defaults__      # (['a', 'b'],)
 真实输出：
 
 ```text
-第一次： ['a'] id(bucket) = 2450068180800
-第二次： ['a', 'b'] id(bucket) = 2450068180800
+第一次： ['a'] id(bucket) = 2039285976896
+第二次： ['a', 'b'] id(bucket) = 2039285976896
 两次拿到同一个对象： True
 append_bad.__defaults__ = (['a', 'b'],)
 append_ok 第一次： ['a']
@@ -293,8 +293,8 @@ cd E:\ailearning\shenle-ai-qa; $env:PYTHONIOENCODING="utf-8"; .\.venv\Scripts\py
 ```text
 == 1. 可变默认参数：跨调用共享同一个 list ==
 Python 3.11.9
-第一次： ['a'] id(bucket) = 2450068180800
-第二次： ['a', 'b'] id(bucket) = 2450068180800
+第一次： ['a'] id(bucket) = 2039285976896
+第二次： ['a', 'b'] id(bucket) = 2039285976896
 两次拿到同一个对象： True
 append_bad.__defaults__ = (['a', 'b'],)
 append_ok 第一次： ['a']
@@ -376,7 +376,7 @@ $ .\.venv\Scripts\python.exe -m pytest labs\ch04-functions -q
 | 浅拷贝嵌套 dict 后改内层 | 原数据跟着变 | `copy.copy` 只复制最外层 | `shallow["meta"] is base["meta"]` 为 `True` |
 | 递归处理深链 | `RecursionError`，或没算完就退出 | 每层一个栈帧，默认上限 1000（实测到 997） | `sys.getrecursionlimit()` 打上限，把实际深度打出来，然后改迭代 |
 
-七条分两类：前三条是「默认值与闭包的状态被复用」，后四条是「参数绑定与拷贝的边界」。查法有共同套路——别读代码猜，构造一行最小输入，把 `is`、`__defaults__`、`__closure__`、`getrecursionlimit()` 打出来。
+七条分三类：前三条是「默认值与闭包的状态被复用」，第四到第六条是「参数绑定与拷贝的边界」，第七条是「递归深度的硬上限」。查法有共同套路——别读代码猜，构造一行最小输入，把 `is`、`__defaults__`、`__closure__`、`getrecursionlimit()` 打出来。
 
 ## 10. 自测
 

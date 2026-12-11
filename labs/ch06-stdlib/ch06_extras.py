@@ -23,9 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]  # labs/ch06-stdlib/ch06_extras.py ->
 
 
 def _trim(text: str) -> str:
-    """把仓库根路径换成空串，打印时短一点（兼容 Windows 的转义双反斜杠）。"""
-    doubled = str(ROOT).replace(os.sep, os.sep * 2) + os.sep * 2
-    return text.replace(str(ROOT) + os.sep, "").replace(doubled, "")
+    """把仓库根路径换成空串，打印时短一点。"""
+    return text.replace(str(ROOT) + os.sep, "")
 
 
 # ---------------------------------------------------------------- 现场 1
@@ -119,7 +118,7 @@ def scene_atomic_replace(work: Path) -> None:
         with target.open("x", encoding="utf-8") as fh:  # 已存在就抛异常
             fh.write("{}")
     except FileExistsError as exc:
-        print(f'已存在再用 "x" 打开 -> {type(exc).__name__}: {_trim(str(exc))}')
+        print(f'已存在再用 "x" 打开 -> FileExistsError errno={exc.errno}: {exc.strerror}')
 
     repo_dir = Path(__file__).resolve().parent
     temp_dir = Path(tempfile.gettempdir())
@@ -134,7 +133,7 @@ def scene_atomic_replace(work: Path) -> None:
         os.replace(cross_src, cross_dst / "cross.txt")
         print("跨盘 replace: 成功")
     except OSError as exc:
-        print(f"跨盘 replace -> {type(exc).__name__}: {_trim(str(exc))}")
+        print(f"跨盘 replace -> OSError winerror={exc.winerror}: {exc.strerror}")
     finally:
         cross_src.unlink(missing_ok=True)
         shutil.rmtree(cross_dst, ignore_errors=True)
