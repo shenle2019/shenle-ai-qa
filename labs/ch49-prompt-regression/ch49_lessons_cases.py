@@ -1,4 +1,4 @@
-﻿"""第 49 章 · 18 讲的逐讲示例：回归、成本与 Prompt 专项。
+"""第 49 章 · 18 讲的逐讲示例：回归、成本与 Prompt 专项。
 
 用法：
     python labs/ch49-prompt-regression/ch49_lessons_cases.py

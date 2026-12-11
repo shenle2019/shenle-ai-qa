@@ -2,7 +2,7 @@
 
 用例跑完只有一行 `23 passed`，对团队没用。这一章解决两件事：**结果怎么给人看**，**断言怎么既严格又不脆**。
 
-`labs/ch14-report-assert/` 里有三个文件：`assertkit.py` 是断言工具，`report.py` 把 XML 渲染成 HTML，`ch14_extras.py` 负责真跑、真解析、打印数字。本章引用的每个数字都来自 `ch14_extras.py` 的一次运行。
+`labs/ch14-report-assert/` 里有四个文件：`assertkit.py` 是断言工具，`report.py` 把 XML 渲染成 HTML，`ch14_extras.py` 负责真跑、真解析、打印数字，`test_assertkit.py` 是前两者的回归测试。本章每个数字都来自真跑输出，引用处标了代码行。
 
 ## 1. 报告的三层
 
@@ -39,16 +39,9 @@ pytest 自带前两层（`--junitxml=report.xml`），HTML 用插件或自己渲
 
 ## 为什么「报告可被机器读」比「报告好看」更重要
 
-先看一次真跑。命令：
-
-```powershell
-.\.venv\Scripts\python.exe labs\ch14-report-assert\ch14_extras.py
-```
-
-`ch14_extras.py:81-102` 在临时目录里写一个样本文件，用 `--junitxml` 跑一次，再解析。样本里 8 条用例：3 条通过、4 条失败、1 条跳过。XML 里读出来是这样：
+先真跑一次（`.\.venv\Scripts\python.exe labs\ch14-report-assert\ch14_extras.py`）。`ch14_extras.py:81-102` 在临时目录里写一个样本文件，用 `--junitxml` 跑一次，再解析。样本里 8 条用例：3 条通过、4 条失败、1 条跳过。XML 里读出来是这样：
 
 ```text
-原始行: <testsuite name="pytest" errors="0" failures="4" skipped="1" tests="8" time="0.181" ...
 suite 属性: tests=8 failures=4 errors=0 skipped=1 time=0.181
 
 状态       classname         name                       time  消息
@@ -257,6 +250,131 @@ C SoftAssert                     3  total 期望 3，实际 5；status …；upd
 - 三次总耗时 0.181 / 0.190 / 0.202，极差 21ms。同一台机器、同一份代码，绝对阈值定在 50ms 就会抖。
 - 同一份坏数据，硬断言报 1 条、软断言报 3 条。报告里的 failures 计数一样是 1，信息量差 3 倍。
 
+## 从 XML 到 HTML：report.py 逐段读
+
+前面讲的是 XML 里有什么。这一节看这些字段怎么变成人看的页面，以及转换时哪些信息会被磨掉。真跑：
+
+```powershell
+New-Item -ItemType Directory -Force -Path $env:TEMP\ch14rep | Out-Null
+.\.venv\Scripts\python.exe -m pytest labs\ch14-report-assert -q --junitxml=$env:TEMP\ch14rep\rep.xml -p no:cacheprovider
+.\.venv\Scripts\python.exe labs\ch14-report-assert\report.py $env:TEMP\ch14rep\rep.xml $env:TEMP\ch14rep\out.html
+```
+
+```text
+11 passed in 0.14s
+写入 C:\Users\ADMINI~1\AppData\Local\Temp\ch14rep\out.html：11 条用例
+```
+
+XML 头部原样：
+
+```text
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="11" time="0.122" timestamp="2026-12-11T15:25:03.506304+08:00" hostname="...">
+```
+
+（`time`、`timestamp` 每次都不一样，下文所有耗时数字都按「某一次真跑」读；稳定的是用例数、失败数和比率。）
+
+页面上的四张卡：
+
+```text
+用例    11
+失败    0
+总耗时  0.00s
+通过率  100.0%
+```
+
+`time="0.122"` 明明在 XML 里，页面写 `0.00s`。这不是四舍五入，是读错了层。
+
+`report.py:47` 用 `root.iter("testcase")` 遍历所有后代，所以 11 条用例一条不少；但 `report.py:60-61` 两行是从 `root` 直接取属性：
+
+```python
+"suite": root.get("name", "pytest"),
+"time": float(root.get("time") or 0),
+```
+
+外层 `<testsuites>` 没有 `name` 和 `time`，这两个属性在内层 `<testsuite>` 上。`root.get(...)` 得到 `None`，`or 0` 把它变成 0。extras 的解析函数对同样的外层做了判断（`ch14_extras.py:108-110`：不是 `testsuite` 就 `find("testsuite")`），所以它打印的 suite 属性有 `time=0.181`；`report.py` 在这份 11 条的 XML 上读出 `time=0`。同一个 XML 形态，两份代码两种结果。
+
+第二处被磨掉的是用例耗时。`report.py:54` 已经转成 float，`report.py:77` 又按两位小数输出：
+
+```python
+f'<tr><td><code>{html.escape(c["name"])}</code></td><td>{c["time"]:.2f}s</td>'
+```
+
+0.001s 渲染成 `0.00s`：这份 XML 里 11 条耗时是 10 个 `0.001` 加 1 个 `0.011`，页面显示 10 条 `0.00s`、1 条 `0.01s`。低于 5ms 的用例全部被抹平。耗时列要么按量级换单位（毫秒级用 `{:.0f}ms`），要么原始秒数另存一列。
+
+第三处是跳过。`report.py:70` 用 `passed = total - failed`，把 `skipped` 算成了通过：
+
+```python
+failed = sum(1 for c in cases if c["status"] == "failed")
+passed = total - failed
+```
+
+验证方法是给临时用例加一条 `@pytest.mark.skip`，pytest 报 `1 failed, 1 passed, 1 skipped in 0.11s`，同一份 XML 渲染出来：
+
+```text
+用例    3
+失败    1
+总耗时  0.00s
+通过率  66.7%
+```
+
+66.7% 是 2/3，把跳过那条当成了通过。按「跳过不算通过」应是 1/3 ≈ 33.3%。`ch14_extras.py:237` 的分子只数 `passed`，所以 extras 的 37.5% 是对的。同一个概念，两处实现口径不同——报告里必须写清用哪个。
+
+字段到页面的映射，读代码就能对出来：
+
+| XML 字段 | 读它的位置 | 页面位置 | 备注 |
+| --- | --- | --- | --- |
+| `testcase/@classname` + `@name` | `report.py:53` | 用例列 | 用 `::` 拼接 |
+| `testcase/@time` | `report.py:54` | 耗时列 | 两位小数，毫秒级归零 |
+| `failure` / `error` 子节点 | `report.py:48-50` | 结果列 | 有任一即为 failed |
+| `failure/text` | `report.py:56` | 说明列 | `html.escape` 且截 400 字（`report.py:75`） |
+| `failure/@message` | 未读 | — | extras 两个都读（`ch14_extras.py:133-134`） |
+| `testsuite/@time` | `report.py:61` | 总耗时 | 读错层，恒为 0 |
+| 用例总数 | `report.py:68` | 用例卡 | `len(cases)`，不读 `@tests` |
+
+最后一行值得单独记：页面上的「用例 11」不是从 `tests="11"` 读的，是数出来的；「失败 0」同样是数出来的（`report.py:69`），和属性 `failures="0"` 恰好一致而已。数出来更抗「属性与实际条目对不上」的情况，代价是多遍历一遍。
+
+## 一次失败从报告到代码
+
+报告的价值在失败那一刻才体现。用一个最小例子走完整条路：从 `1 failed` 到具体行号。
+
+测试文件放在临时目录，用 `sys.path` 引仓库里的 `assertkit`，只写一条会失败的：
+
+```python
+def test_total_wrong():
+    payload = {"id": 7, "total": 5, "status": "ok"}
+    assert_subset(payload, {"total": 3})
+```
+
+pytest 的终端输出（`--tb=short`）：
+
+```text
+test_demo.py:12: in test_total_wrong
+    assert_subset(payload, {"total": 3})
+E:\ailearning\shenle-ai-qa\labs\ch14-report-assert\assertkit.py:21: in assert_subset
+    assert got == want, f"{here} 期望 {want!r}，实际 {got!r}"
+E   AssertionError: total 期望 3，实际 5
+```
+
+同一份 XML 交给 `report.py`，失败那一行原样：
+
+```text
+<tr><td><code>test_demo::test_total_wrong</code></td><td>0.00s</td><td class="fail">failed</td><td><code>test_demo.py:12: in test_total_wrong
+```
+
+一行里同时有：哪条用例、跑了多久、什么结果、从哪读起。这就是「能定位的报告」的最小形态。
+
+信息够不够，用一条标准检验：**拿到这条失败，能不能不重跑就回答「哪个字段、期望什么、实际什么」**。`assertkit.py:21` 回答了这三个；「谁改的」要报告带上 commit 和请求 id，`report.py` 没有这两个字段，这是下一步该补的。
+
+对照 `ch14_extras.py:160-190` 的三条演示：裸断言只剩 `assert 5 == 3`，13 个字符；`assert_subset` 的消息带「字段名 + 期望 + 实际」，31 个字符；全等字典断言 202 个字符，最大的那条反而最难读。同一份坏数据，三种写法各产生 1 条失败，报告里的失败计数没区别，信息量差一个量级：一条要重跑加打印才能定位，另一条直接读。
+
+补齐失败信息按投入从低到高三步：
+
+1. 消息模板统一成「路径 + 期望 + 实际」。`assertkit.py:15` 的「缺少字段 X」和 `assertkit.py:21` 的值比较共用 `assertkit.py:14` 的 `here` 拼接。
+2. 失败时把请求和响应截 400 字放进 XML，`report.py:75` 已经做了截断和转义，排查不用回放。
+3. 报告关联 commit、CI 任务号、请求 id，把「谁改的」补上。
+
+`report.py:73` 的排序也服务这件事：失败排最前，失败内部按耗时降序（`-x["time"]`），慢的失败先看。`test_assertkit.py:104-111` 固化了这个顺序，改坏了会红。
+
 ## 常见坑
 
 ### 坑 1：只解析根节点，tests 全是 0
@@ -323,6 +441,28 @@ C SoftAssert                     3  total 期望 3，实际 5；status …；upd
 
 **处理**：报告至少给两级——整体通过率 + 按文件/接口分组的通过率；分组维度选「出问题时能定位到人」的那一级。
 
+## 报告检查清单
+
+交付一份测试报告前逐条过。每条都对应本章真跑过的证据。
+
+**数据完整性**
+
+- 四个数能读出来且与 pytest 摘要一致：`tests` / `failures` / `errors` / `skipped`。不合格按 `failures + errors` 算（`ch14_extras.py:219`）。
+- 通过率写清分子分母口径：跳过算不算通过。`report.py:70` 把跳过算成通过（66.7%），`ch14_extras.py:237` 不算（37.5%），两种都行，必须声明。
+- 总耗时不是 0：若用 `report.py`，先确认 XML 外层是不是 `<testsuites>`（`report.py:60-61`）。
+
+**可定位性**
+
+- 每条失败带用例 id、文件名:行号、断言消息。`report.py:53` 拼 id，`assertkit.py:21` 管消息。
+- 消息含「路径 + 期望 + 实际」，裸 `assert` 的条数为 0。计数方式见 `ch14_extras.py:174-177`。
+- 消息已转义且截断，报文里的 `<` 不会冲掉页面结构（`report.py:75`）。
+
+**口径与趋势**
+
+- 至少两级通过率：整体 + 按文件分组（`ch14_extras.py:246-251`）。
+- 耗时同时给平均值和 Top N，长尾不被平均掩盖（`ch14_extras.py:238-244`）。
+- 同一份数据跑三次，极差写进报告，绝对阈值才有依据（0.181 / 0.190 / 0.202，极差 21ms）。
+
 ## 7. 自测
 
 1. 为什么「全等断言」在接口测试里几乎总是错的？
@@ -383,10 +523,17 @@ A：三步：采集失败上下文（请求、响应、断言、历史同类结�
 
 A：先分类：环境（连接超时、端口未就绪）、数据（唯一性冲突、清理失败）、时序（异步未完成）、真 bug。分别用重试、等待策略、数据隔离解决；给用例打 `flaky` 标记并限期修复，不要长期靠重试掩盖。
 
+**Q：JUnit XML 里 `failures` 和 `errors` 有什么区别？统计时怎么用？**
+
+A：`<failure>` 是用例执行期的断言失败或异常，`<error>` 更多见收集阶段、fixture、teardown 的故障。`test_error_missing_key` 抛 `KeyError`，名字像 error，实际落在 `<failure>`，那次 XML 里 `errors=0`（`ch14_extras.py:219` 按 `failures + errors` 求和）。只看 failures 会漏掉收集中断。
+
+**Q：报告里的总耗时为什么可能是 0？**
+
+A：读错层。pytest 这次写出的外层是 `<testsuites>`，`name` / `time` 在内层 `<testsuite>`。`report.py:60-61` 从 `root` 取，得到 `None`，`or 0` 变成 0；正确写法是先 `find("testsuite")`（`ch14_extras.py:108-110`）。同一次渲染里还有第二处：`report.py:70` 的 `passed = total - failed` 把跳过算成通过，3 条用例 1 失败 1 跳过时显示 66.7%（真实通过率 33.3%）。
+
 ## 延伸知识
 
 - 断言消息里带「期望 / 实际 / 上下文」三样，失败时不用重跑就能判断。实现见 `assertkit.py:21`，验证见 `test_assertkit.py:40-42`。
 - 报告里保留请求和响应片段（截断 500 字符），排查效率提升最明显。`report.py:75` 对消息做 400 字截断并 `html.escape`，防止报文里的 `<` 把页面结构冲掉。
 - 给用例加 `--junitxml=report.xml`，CI 直接出趋势图，不用额外服务；`ch14_extras.py:89` 就是这么起 pytest 的。
-- 通过率要按「接口 / 维度」拆开看，整体 95% 可能掩盖某个接口 0%。分组代码见 `ch14_extras.py:246-251`，按 `classname` 聚合。
-- 跳过用例要单列，不能算进通过率分子；`ch14_extras.py:233-240` 把 `passed` / `failed` / `errored` / `skipped` 分开数，通过率的分母写的是 `total=8`。
+- 通过率要按「接口 / 维度」拆开看，整体 95% 可能掩盖某个接口 0%。分组见 `ch14_extras.py:246-251`，按 `classname` 聚合；跳过要单列，不能算进分子，`ch14_extras.py:233-240` 把四类分开数、分母写 `total=8`，`report.py:70` 的 `passed = total - failed` 就是反面例子（66.7% 对 33.3%）。
