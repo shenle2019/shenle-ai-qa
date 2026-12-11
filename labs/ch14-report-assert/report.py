@@ -1,5 +1,8 @@
 """把 JUnit XML 渲染成一页 HTML：通过率、耗时、失败详情。"""
 
+# 教学用反面实现：本章故意保留已知缺陷，配合第 14 章的讲解阅读，勿直接用于生产。
+
+
 from __future__ import annotations
 
 import html

@@ -6,6 +6,9 @@
 输出是一个结构化的结论：瓶颈在哪一层、依据是什么、下一步查什么。
 """
 
+# 教学用反面实现：本章故意保留已知缺陷，配合第 14 章的讲解阅读，勿直接用于生产。
+
+
 from __future__ import annotations
 
 from dataclasses import dataclass

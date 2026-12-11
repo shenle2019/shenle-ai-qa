@@ -25,6 +25,10 @@ if str(ROOT) not in sys.path:
 
 from labs._shared.platform_kit import assets, store  # noqa: E402
 
+# 验收命令不一定带 PYTHONIOENCODING；统一按 UTF-8 输出，避免中文在 GBK 控制台直接抛错。
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 
 def title(text: str) -> None:
     print(f"\n== {text} ==")

@@ -63,10 +63,15 @@ def demo_three_readers() -> None:
     print("blocking =", verdict["blocking"])
     print("warnings =", verdict["warnings"])
 
+    html = report.to_html("回归计划", ITEMS)
+    print("--- to_html: %d 字符 | 含 http: %s | 含 <script: %s"
+          % (len(html), "http" in html, "<script" in html))
+
     # gate 只认 summarize 的三个键；JUnit 完全不看 attempts / steps。
     assert verdict["stats"] == stats
     assert 'attempts="2"' not in xml and "尝试" not in xml.split("<testsuite")[0]
     assert "| 2 |" in md and "attempts" not in md
+    assert "http" not in html and "<script" not in html
 
 
 def demo_gate_reasons() -> None:
@@ -89,7 +94,7 @@ def demo_gate_reasons() -> None:
     empty = report.gate([])
     print("空列表 ->", empty["blocking"], "| stats:", empty["stats"])
 
-    assert verdict["blocking"] == ["pass_rate=0.75 >= 0.95"]
+    assert verdict["blocking"] == ["pass_rate=0.75 >= 0.95", "failed=1 <= 0"]
     assert verdict["warnings"] == ["p95_ms=3100 <= 2000"]
     assert "passrate=0 >= 0.95" in report.gate(ITEMS, typo)["blocking"]
     assert empty["ok"] is False
@@ -128,16 +133,16 @@ def demo_junit_escape() -> None:
         "计划", [report.Outcome("b", "n", False, 1, 1, "bad\x00char")]
     )
 
-    print("--- 属性里的换行会被解析器归一成空格")
+    print("--- 换行：quoteattr 把它写成字符引用，读回来还在")
     multiline = [report.Outcome(case_id="n", name="多行", ok=False, duration_ms=1,
                                error="第一行\n第二行")]
     xml2 = report.to_junit("计划", multiline)
+    raw = [line for line in xml2.splitlines() if "<failure" in line][0]
+    print("  XML 原文:", raw.strip()[:60])
     parsed = ET.fromstring(xml2).find("testcase/failure")
     print("  写进去:", repr("第一行\n第二行"), "-> 读出来:", repr(parsed.get("message")))
-    print("  文本节点里的换行:", repr(parsed.text))
-    assert "\n" in (parsed.text or "")
-    assert "\n" not in (parsed.get("message") or "")
-    assert parsed.get("message") == "第一行 第二行"
+    assert "&#10;" in raw
+    assert parsed.get("message") == "第一行\n第二行"
 
 
 def demo_markdown_table() -> None:
@@ -219,6 +224,26 @@ def demo_two_flaky_definitions() -> None:
     assert [item["case_id"] for item in found] == ["c1"]
 
 
+def demo_compare_same_rate() -> None:
+    title(8, "compare：两次通过率一样，内容全换了")
+    before = [
+        report.Outcome("c1", "正常登录", True, 100),
+        report.Outcome("c2", "错误密码", True, 90),
+        report.Outcome("c3", "超长昵称", False, 120, 1, "超时"),
+        report.Outcome("c4", "并发下单", False, 80, 1, "500"),
+    ]
+    now = [
+        report.Outcome("c1", "正常登录", False, 110, 1, "401"),
+        report.Outcome("c2", "错误密码", True, 90),
+        report.Outcome("c3", "超长昵称", True, 120),
+        report.Outcome("c4", "并发下单", False, 80, 1, "500"),
+    ]
+    diff = report.compare(now, before)
+    print(json.dumps(diff, ensure_ascii=False))
+    assert diff["pass_rate_now"] == diff["pass_rate_before"] == 0.5
+    assert diff["delta"] == 0.0 and diff["broke"] == ["c1"] and diff["fixed"] == ["c3"]
+
+
 def main() -> int:
     print("report.py:", Path(report.__file__).relative_to(RACINE))
     demo_three_readers()
@@ -228,6 +253,7 @@ def main() -> int:
     demo_skipped()
     demo_p95_and_empty()
     demo_two_flaky_definitions()
+    demo_compare_same_rate()
     print("\nASSERTIONS_OK")
     return 0
 

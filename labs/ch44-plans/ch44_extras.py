@@ -175,6 +175,15 @@ def demo_progress() -> None:
     )
     st.close()
 
+    st = _store()
+    plan = _plan(st, "p-frozen", ("c1", "c2", "c3"))
+    dispatcher = plans.Dispatcher(st, _runner())
+    run_id = dispatcher.enqueue(plan, idem_key="frozen")
+    _plan(st, "p-frozen", ("c1", "c2", "c3", "c4"))  # 执行前把计划改成 4 条
+    dispatcher.run_pending()
+    print("提交后改计划:", plans.progress(st, run_id))
+    st.close()
+
 
 def demo_retry() -> None:
     print("\n== 6. max_attempts 在两种 strategy 下的实际行为 ==")

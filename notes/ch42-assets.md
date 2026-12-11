@@ -25,7 +25,7 @@
 | `Endpoint` | 一个接口的内部模型：key/method/path/params/body/responses | `assets.py:64-93` |
 | `Param` | 参数：名字、位置、是否必填、类型、枚举、上下界 | `assets.py:43-61` |
 | `parse_openapi()` | 把 spec 的 paths 摊平成 Endpoint 列表 | `assets.py:135-196` |
-| `resolve_ref()` | 只解析本地 `#/` 引用，远程与环引用报错 | `assets.py:99-112` |
+| `resolve_ref()` | 只解析本地 `#/` 引用，远程引用与超过 8 层的链报错 | `assets.py:99-112` |
 | `HTTP_METHODS` | 解析时遍历的七种方法，`trace` 不在其中 | `assets.py:24` |
 | `LIMITS` | 明写「不支持什么」，四条 | `assets.py:17-22` |
 | `Issue` | 一条校验问题：level/code/key/message | `assets.py:32-40` |
@@ -207,11 +207,11 @@ issue 总数 15；gate：False，阻塞 9 条，告警 6 条
 两个细节值得停一下：
 
 - 单份 spec 产生不了 `DUP_KEY`，因为 `paths` 是字典，同一个 path 只能有一个 `get`。把同一批端点拼两遍才复现——真实场景是两份 spec 合并后一起校验，或者调用方把 `parse_openapi` 的结果重复 append。`validate()` 不假设输入来自单次解析，所以这条规则必须存在。
-- `gate()` 的 9 条阻塞全部来自三条 error 规则的重复命中（3 条 error × 每批重复一次 + 第二次的 3 条），不是 9 种不同错误。看 `blocking` 时要按 `code` 去重，否则会把「重复导入」误读成「九个问题」（`assets.py:250-253`）。
+- `gate()` 的 9 条阻塞来自两遍校验的叠加：第一遍 2 条（`PATH_VAR_UNDECLARED`、`NO_2XX`），第二遍 7 条（5 个端点各一条 `DUP_KEY`，加上重复命中的那 2 条 error）。不是 9 种不同错误。看 `blocking` 时要按 `code` 去重，否则会把「重复导入」误读成「九个问题」（`assets.py:250-253`）。
 
 ### 4.2 `diff()` 只回答「哪几个 key 变了」，破坏性要自己判
 
-`diff()` 的实现只有三行集合运算（`assets.py:261-266`）：`added` 是新有旧无，`removed` 是旧有新无，`changed` 是两边都有但 `fingerprint()` 不同。它不告诉你改了几个字段，也不告诉你老调用方会不会挂。
+`diff()` 的实现只做三组集合运算（`assets.py:259-266`）：`added` 是新有旧无，`removed` 是旧有新无，`changed` 是两边都有但 `fingerprint()` 不同。它不告诉你改了几个字段，也不告诉你老调用方会不会挂。
 
 所以「破坏性变更」不是 `diff()` 的返回值，而是调用方在 `changed` 列表上再跑一遍语义比较。`ch42_extras.py` 的 `breaking_reasons()` 用的口径是「老调用方会不会失败」：
 
@@ -243,7 +243,7 @@ issue 总数 15；gate：False，阻塞 9 条，告警 6 条
 
 ### 4.3 这套判定的盲区：类型、枚举、2xx 语义
 
-`breaking_reasons()` 只比较「参数增删 / required / body 必填 / 2xx 有无 / security 有无」，因为 `Endpoint` 只暴露这些结构。它看不见的变化至少有三类：
+`breaking_reasons()` 只读「参数增删 / required / body 必填 / 2xx 有无 / security 有无」这几个字段，虽然 `Param` 里其实存了 `type` 和 `enum`（`assets.py:43-61`），判定函数没有用它们。它看不见的变化至少有三类：
 
 1. **参数类型变化**：`string -> integer` 会让老客户端传 `"abc"` 被拒，但分类器不读 `Param.type`，返回空原因；
 2. **枚举收缩**：`["new","paid","done"] -> ["new","paid"]` 删掉了一个合法值，分类器不读 `Param.enum`，同样返回空；
@@ -269,7 +269,7 @@ changed： ['GET /t']
 - **NEVER** 把 warning 当阻断 —— 因为 `gate()` 只收 `level == "error"`，`WRITE_WITHOUT_AUTH` 这类提醒应当随资产入库（`assets.py:250-253`）。
 - **NEVER** 在路径里写 `{id}` 却不在 `parameters` 声明 —— 因为 `validate()` 会报 `PATH_VAR_UNDECLARED` error，CI 直接拦下（`assets.py:228-233`）。
 - **NEVER** 把两份 spec 的解析结果直接拼起来就校验 —— 因为 `paths` 是字典、单份 spec 内部不会重复，但两份合并后很容易出现同一个 `GET /orders`；`validate()` 会报 `DUP_KEY` error，而 `save_endpoints()` 按 `(project_id, key)` upsert，只会静默覆盖（`assets.py:223-226`、`assets.py:280-296`）。合并前先按 key 去重，或给第二份加 `prefix`。
-- **NEVER** 指望 operation 级 `parameters` 覆盖 path 级的同名参数 —— 因为实现是直接拼接（`assets.py:155`），不覆盖、不查重；结果是一个 `DUP_PARAM` warning 加两个同参对象，`minimum`/`enum` 取哪一个取决于遍历顺序，执行器可能拿到 path 级那份空 schema。
+- **NEVER** 指望 operation 级 `parameters` 覆盖 path 级的同名参数 —— 因为实现是直接拼接（`assets.py:155`），不覆盖、不查重；结果是一个 `DUP_PARAM` warning 加两条同参记录，规则只提醒不合并，执行器按名字取值时总有一条的 `minimum`/`enum` 会被丢掉。
 - **NEVER** 以为 `validate()` 通过就等于 schema 合法 —— 因为 `LIMITS` 明说不校验 JSON Schema 语义，`allOf/oneOf/anyOf` 只做浅合并（`assets.py:17-22`）。
 - **NEVER** 把密钥写进 `summary` 之外的字段再指望 `to_markdown` 脱敏 —— 因为只有含 `token`/`secret` 的 summary 会走 `mask()`，参数与鉴权列原样输出（`assets.py:335`）。
 
@@ -277,7 +277,7 @@ changed： ['GET /t']
 
 - 技能名：`shenle-platform-kit`。
 - 触发词：「导入 OpenAPI」「接口资产对不上」「这两个版本改了什么接口」「校验为什么拦我」「路径参数没声明」。
-- 技能片段：技能正文见 `.claude/skills/shenle-platform-kit/SKILL.md`。该文件当前不存在，正文应覆盖：先跑 `parse_openapi` 看条数，再 `validate` 看分级，`gate` 只拦 error；入库前确认 `project_id` 与 `key` 不冲突；变更对比用 `diff` 而不是自己比字符串。
+- 技能片段：技能正文见 `.claude/skills/shenle-platform-kit/SKILL.md`（已存在），它把 platform_kit 拆成 `store` / `config` / `assets` / `executor` / `plans` / `report` 六个模块并规定执行顺序；资产这一步的要求就是「解析 → 六条规则 → `gate`」。技能里「先跑 `parse_openapi` 看条数，再 `validate` 看分级，`gate` 只拦 error」的顺序与本章代码一致。
 - 关系：技能规定「先解析、再校验、后入库、最后 diff」的顺序，代码是每一步的执行面（`assets.parse_openapi`、`assets.validate`、`assets.gate`、`assets.save_endpoints`）。技能里「先看条数」对应 `parse_openapi` 末尾的空结果检查（`assets.py:194-195`）；参数以函数签名为准，技能不另造一套参数名。
 
 ## 7. 本章实操
@@ -299,19 +299,19 @@ cd E:\ailearning\shenle-ai-qa; .\.venv\Scripts\python.exe labs\_shared\platform_
 
 四行证明：`_smoke_e2e.py:24-42` 的 spec 解析出 `GET /orders` 与 `GET /orders/{id}` 两条；六条规则一条都没触发（path 参数已声明、都有 200、GET 没有 body）；`gate` 放行；首次入库是两条 `created`，不是 `updated`。
 
-把 `_smoke_e2e.py` 里那条 `/orders/{id}` 的 `parameters` 删掉再跑，第 2 行会从 `[]` 变成含 `PATH_VAR_UNDECLARED` 的列表，第 3 行变成 `False`——这是验证校验规则最快的办法。改完跑 `pytest labs/ch40-45-e2e -q`，`test_e2e.py:111-116` 的 `test_assets_gate_blocks_missing_2xx` 会把 `NO_2XX` 固定成阻断项。跑之前先把 `$env:PYTHONIOENCODING` 设成 `utf-8`，否则 `[OK]` 后面的中文会变乱码。
+把 `_smoke_e2e.py` 里那条 `/orders/{id}` 的 `parameters` 删掉再跑，第 2 行会从 `[]` 变成含 `PATH_VAR_UNDECLARED` 的列表，第 3 行变成 `False`——这是验证校验规则最快的办法。另外 `test_e2e.py:111-116` 的 `test_assets_gate_blocks_missing_2xx` 把 `NO_2XX` 固定成阻断项，可以拿它和上面的手工实验互相印证。跑之前先把 `$env:PYTHONIOENCODING` 设成 `utf-8`，否则 `[OK]` 后面的中文会变乱码。
 
 本章自己的测试是 `pytest labs/ch42-assets -q` → `12 passed`（解析、六条规则各自的触发与豁免、门槛、入库版本、diff）。
 
 ### 7.1 extras：把边界跑成可复现输出
 
-`labs/ch42-assets/ch42_extras.py` 是本章新增的演示脚本，只用标准库加本章 kit，一次跑完六组行为：`$ref`、`parameters` 合并、`summary` 兜底、六条规则、`diff` 判定、入库与前缀。命令与本章测试同一条解释器：
+`labs/ch42-assets/ch42_extras.py` 是本章新增的演示脚本，只用标准库加本章 kit，一次跑完七组行为：`$ref`、`parameters` 合并、`summary` 兜底、六条规则、`diff` 判定、判定盲区、入库与前缀。命令与本章测试同一条解释器：
 
 ```powershell
 cd E:\ailearning\shenle-ai-qa; $env:PYTHONIOENCODING="utf-8"; .\.venv\Scripts\python.exe labs\ch42-assets\ch42_extras.py
 ```
 
-前四组输出已分别贴在 §2.1、§2.2、§2.3、§4.1，这里补最后两组：
+前四组输出已分别贴在 §2.1、§2.2、§2.3、§4.1，盲区贴在 §4.3；这里补脚本最后打印的两组（`diff` 的逐条解读见 §4.2）：
 
 ```text
 == diff：added / removed / changed 与破坏性判定 ==
@@ -334,7 +334,7 @@ p2 的主键： ep-p2-p2:GET /ping
 这段输出把三个容易讲错的事实钉死了：
 
 1. 同一项目重复导入不是报错，是 `created=0, updated=1`，version 从 1 变 2（`assets.py:280-296`）；想验证「新增」必须换 `project_id` 或换 key。
-2. 主键是 `ep-{project_id}-{key}`（`assets.py:287`），所以 `p2` 的前缀 key `p2:GET /ping` 落成 `ep-p2-p2:GET /ping`；两个项目可以安全地存同名接口。
+2. 主键是 `ep-{project_id}-{key}`（`assets.py:287`）。脚本里 `project_id` 取 `p2`、`prefix` 也取 `"p2:"`，key 因此是 `p2:GET /ping`，拼出来的主键就是 `ep-p2-p2:GET /ping`；两个项目可以安全地存同名接口。
 3. 外键在 `store.py:42`，项目行不存在时 SQLite 直接拒绝，错误发生在第一条 INSERT，不会留下半批数据（`store.tx()` 整体回滚，`store.py:178-184`）。
 
 `prefix` 的用途也因此清楚了：同一项目先后导入两份都含 `/ping` 的 spec 时，第二次会按同一个 `(project_id, key)` upsert，后一份静默覆盖前一份（`assets.py:280-296`）；给第二份传 `"v2:"` 后 key 变成 `v2:GET /ping`，两份可以共存，主键相应变成 `ep-p1-v2:GET /ping`。它不是用来绕主键冲突的——主键本来就带 `project_id`。
@@ -347,7 +347,7 @@ p2 的主键： ep-p2-p2:GET /ping
 A：完整校验器会把「哪些规则在起作用」藏在库里，本章要讲的是平台自己的资产规则；自写子集还能把不支持的能力写进 `LIMITS`，让使用者知道边界在哪（`assets.py:3-6`、`assets.py:17-22`）。
 
 **Q2：`key` 为什么用 `METHOD path`，不用数据库自增 id？**
-A：自增 id 在不同环境、不同次导入之间不稳定，diff 与报告都读不懂；`GET /orders/{id}` 人眼可读，跨库比对、导出 Markdown、执行器查接口都用同一个字符串（`assets.py:179`）。改路径就等于改 key，历史 `results` 里存的是旧 key，报告会把它们算成两条不同接口——路径变了本来就是破坏性变更。
+A：自增 id 在不同环境、不同次导入之间不稳定，diff 与报告都读不懂；`GET /orders/{id}` 人眼可读，跨库比对、导出 Markdown、执行器查接口都用同一个字符串（`assets.py:179`）。改路径就等于改 key：旧用例和旧报告还按旧 key 对齐，`diff()` 会把这次改动算成「删一条、加一条」——路径变了本来就是破坏性变更。
 
 **Q3：`validate()` 的六条规则怎么分级，为什么这样分？**
 A：error 三条：key 重复、路径变量未声明、没有任何 2xx；warning 三条：GET 带必填 body、写操作没声明 security、同位置参数名重复（`assets.py:215-247`）。前三条会让资产无法执行或互相覆盖，后三条只是质量提醒，所以 `gate()` 只拦 error（`assets.py:250-253`）。`DUP_PARAM` 按 `(location, name)` 判重，path 里的 `id` 与 query 里的 `id` 可以共存。
@@ -383,7 +383,7 @@ diff: {'added': ['v2:GET /ping'], 'removed': ['GET /ping'], 'changed': []}
 - `assets.py:91-93` 的 `fingerprint()` 对 `as_dict()` 的排序 JSON 取 sha256 前 10 位，`diff()` 就是靠它判断「同一个 key 的内容有没有变」（`assets.py:265`）。
 - `assets.py:300-326` 的 `load_endpoints()` 对缺字段全部给默认值（`params` 空表、`responses` 空字典），所以旧版本写入的 `spec_json` 仍能读出来；`assets.py:167-174` 又允许 `responses` 的值是裸字符串，手写 spec 与机器生成的 spec 都能进 `Endpoint.responses`。
 - 同一项目要导入两份路径重叠的 spec 时给第二份传 `prefix`（例如 `"v2:"`），key 变成 `v2:GET /orders`，避免两份资产按同一 `(project_id, key)` 互相覆盖；主键是 `ep-{project_id}-{key}`（`assets.py:287`），本来就带项目隔离，所以 `prefix` 解决的是「同项目内多来源」而不是主键冲突（`assets.py:135`、`assets.py:179`）。
-- 实跑输出里 `校验问题: []` 不代表资产完美：`_smoke_e2e.py:24-42` 的 spec 没有 `info.version` 之外的元数据，`LIMITS` 也不会去校验 schema 语义，能过的只是本章这六条规则。
+- 实跑输出里 `校验问题: []` 不代表资产完美：`_smoke_e2e.py:24-42` 的 spec 只带了最小元数据，`LIMITS` 也不校验 schema 语义，能过的只是本章这六条规则。
 
 ## 10. 学生常问
 

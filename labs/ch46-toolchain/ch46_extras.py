@@ -86,7 +86,7 @@ def run_runner(project: Path, *extra: str) -> subprocess.CompletedProcess:
         text=True,
         encoding="utf-8",
         errors="replace",
-        env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"},
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     )
 
 
@@ -213,7 +213,7 @@ def execute(**_: object) -> dict:
 def build_priority_project(root: Path, *, with_func: bool, task_input: bool, case_input: bool) -> Path:
     """按开关造一个最小项目：四个来源同时给 probe 赋值，看谁说话算数。"""
     project = root / "proj"
-    plan_dir = project / PLAN_DIR / "p"
+    plan_dir = project / PLAN_DIR / PLAN
     plan_dir.mkdir(parents=True)
     (plan_dir / "meta.yaml").write_text(META_TPL, encoding="utf-8")
 
