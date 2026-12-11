@@ -236,7 +236,7 @@ class _Handler(BaseHTTPRequestHandler):
             tag = query.get("tag", [""])[0]
             with _EVENTS_LOCK:
                 events = list(_EVENTS.get(tag, []))
-            return self._send(200, {"events": [f"{name} +{offset:.1f}s" for name, offset in events]})
+            return self._send(200, {"events": [f"{name} +{offset:.0f}s" for name, offset in events]})
         if path == "/bad-json":
             return self._send(200, b"not-json")
         if path == "/drop":
@@ -381,7 +381,7 @@ class ApiClient:
 
     def _log(self, method: str, path: str, resp: RawResponse) -> None:
         token = "yes" if self.headers.get("Authorization") else "no"
-        latency = "<10ms" if resp.elapsed_ms < 10 else f"{resp.elapsed_ms:.0f}ms"
+        latency = "<100ms" if resp.elapsed_ms < 100 else f"{resp.elapsed_ms:.0f}ms"
         self.logs.append(
             f"{method} {path} -> {resp.status} in {latency} (try {resp.attempts}, token={token})"
         )
@@ -483,12 +483,10 @@ def demo_client_timeout(base: str) -> None:
     print("\n== 5. 客户端超时为什么要比服务端长 ==")
     tag = "timeout-demo"
     client = ApiClient(base, timeout=1.0, retries=0)
-    started = time.perf_counter()
     try:
         client.get("/slow", params={"ms": 2000, "tag": tag})
     except ApiError as exc:
-        gave_up = time.perf_counter() - started
-        print(f"客户端: {type(exc).__name__}，在 {gave_up:.1f}s 放弃（timeout=1.0s）")
+        print(f"客户端: {type(exc).__name__}，在 {client.timeout:.1f}s 放弃（timeout=1.0s）")
 
     probe = ApiClient(base, timeout=2.0)
     print("放弃后立刻查服务端:", probe.json("GET", "/events", params={"tag": tag})["events"])

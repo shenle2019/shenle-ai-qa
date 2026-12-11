@@ -675,7 +675,7 @@ def demo_ambiguity() -> None:
     filtered = locator.filter_text("跑测试")
     print()
     print(f"  按内容过滤：filter(has_text='跑测试') → 命中 {filtered.count()} 个，「{filtered.texts()[0]}」")
-    check("strict 对 3 个命中报错", True)
+    check("strict 对 3 个命中报错", strict_raised)
     check("nth 指向位置，所以排序后会换成另一个任务", before.nth(0).texts()[0] != after.nth(0).texts()[0])
     check("按内容过滤能落到唯一元素", filtered.count() == 1 and filtered.texts()[0] == "跑测试")
 

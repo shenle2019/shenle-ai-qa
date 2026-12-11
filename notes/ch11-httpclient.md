@@ -146,7 +146,7 @@ if resp.status >= 400:
 原始: {"token": "tok_live_9f3a", "phone": "13900001111", "password": "p@ss"}
 脱敏: {"token": "***", "phone": "139****1111", "password": "***"}
 客户端日志:
-  POST /fail-echo -> 422 in <10ms (try 1, token=yes)
+  POST /fail-echo -> 422 in <100ms (try 1, token=yes)
     body: {"error": "validation_error", "submitted": {"phone": "138****5678", "password": "***", "name": ""}}
 泄漏的敏感串: 无
 ```
@@ -240,8 +240,8 @@ GET /slow 超时后重试: attempts=2 kind=timeout 总耗时≈0.4s
 
 ```text
 客户端: TransportTimeout，在 1.0s 放弃（timeout=1.0s）
-放弃后立刻查服务端: ['start +0.0s']
-再等 1.2s 查服务端: ['start +0.0s', 'finish +2.0s']
+放弃后立刻查服务端: ['start +0s']
+再等 1.2s 查服务端: ['start +0s', 'finish +2s']
 服务端最终完成: True
 ```
 

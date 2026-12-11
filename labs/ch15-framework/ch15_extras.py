@@ -38,6 +38,17 @@ EXIT_MEANING = {
 COUNT = re.compile(r"(\d+) (passed|failed|errors?|skipped)")
 
 
+def _utf8_when_piped() -> None:
+    """被重定向到管道时按 UTF-8 输出；真控制台保持系统编码，避免 cp936 下乱码。"""
+    if sys.stdout.isatty():
+        return
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def _env(**extra: str) -> dict[str, str]:
     """子进程统一 UTF-8 输出，避免 Windows 控制台代码页把中文打成乱码。"""
     env = os.environ.copy()
@@ -60,6 +71,14 @@ def _pytest(*args: str, cwd: Path = HERE):
 def _tail(text: str) -> str:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     return lines[-1] if lines else ""
+
+
+def _error_line(text: str) -> str:
+    """用法错误时 pytest 会先打用法、再打 rootdir，取真正那行 error。"""
+    for line in reversed([ln.strip() for ln in text.splitlines() if ln.strip()]):
+        if "error:" in line.lower():
+            return line
+    return _tail(text)
 
 
 def demo_config() -> None:
@@ -125,8 +144,20 @@ def demo_collect() -> int:
         ids = [line for line in out2.splitlines() if "::" in line]
         print(f"  临时目录：3 个文件、4 个 test 函数 -> 收集 {len(ids)} 条，末行：{_tail(out2)}")
         for nid in ids:
-            print(f"    {nid}")
+            print(f"    {nid.replace(tmp.name, '<tmp>')}")
         print("  helper_one.py 里的 test_hidden 没被收集：文件名不匹配；ch99_cases.py 被收集：pytest.ini 写了 ch*_cases.py")
+
+        param_dir = tmp / "param"
+        param_dir.mkdir()
+        (param_dir / "test_param.py").write_text(
+            "import pytest\n\n\n@pytest.mark.parametrize('n', [1, 2, 3])\ndef test_p(n):\n    assert n\n",
+            encoding="utf-8",
+        )
+        proc3, out3, _ = _pytest(str(param_dir), "-q", "--collect-only", cwd=HERE)
+        ids3 = [line for line in out3.splitlines() if "::" in line]
+        print(f"  参数化：1 个函数 × 3 组参数 -> 收集 {len(ids3)} 条")
+        for nid in ids3:
+            print(f"    {nid.replace(tmp.name, '<tmp>')}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return len(nodeids)
@@ -193,7 +224,7 @@ def demo_run() -> dict:
     )
     print(f"  退出码={proc.returncode}；墙钟={wall:.2f}s（pytest 自报耗时见上一行）")
     print(f"  落盘：report.html {len(html.encode('utf-8'))} 字节；summary.json {len((tmp / 'summary.json').read_bytes())} 字节")
-    print(f"  位置：{tmp}（临时目录，本次退出前删除）")
+    print("  位置：%TEMP%\\ch15-report-*（本次退出前删除，不污染仓库）")
 
     stdout_passed = int(m.group(1)) if (m := COUNT.search(summary["summary_line"])) else 0
     consistent = stdout_passed == summary["passed"] == counts["tests"] - counts["skipped"]
@@ -210,7 +241,8 @@ def demo_exit_codes(run: dict) -> None:
     fail_dir = Path(tempfile.mkdtemp(prefix="ch15-fail-"))
     try:
         (fail_dir / "test_fail.py").write_text("def test_bad():\n    assert 1 == 2\n", encoding="utf-8")
-        proc, out, _ = _pytest(str(fail_dir), "-q", cwd=HERE)
+        # 目录在仓库外，必须显式 --rootdir，否则 pytest 会拿当前仓库当 rootdir 去找配置
+        proc, out, _ = _pytest(str(fail_dir), "-q", f"--rootdir={fail_dir}", cwd=HERE)
         observed.append(("造一条断言失败", proc.returncode, _tail(out)))
     finally:
         shutil.rmtree(fail_dir, ignore_errors=True)
@@ -219,11 +251,11 @@ def demo_exit_codes(run: dict) -> None:
     observed.append(("未知环境（未捕获 SystemExit）", proc.returncode, _tail(err or out)))
 
     proc, out, err = _pytest("--definitely-not-an-option")
-    observed.append(("pytest 用法错误", proc.returncode, _tail(err or out)))
+    observed.append(("pytest 用法错误", proc.returncode, _error_line(err or out)))
 
     empty_dir = Path(tempfile.mkdtemp(prefix="ch15-empty-"))
     try:
-        proc, out, _ = _pytest(str(empty_dir), "-q", cwd=HERE)
+        proc, out, _ = _pytest(str(empty_dir), "-q", f"--rootdir={empty_dir}", cwd=HERE)
         observed.append(("一条用例都没收集到", proc.returncode, _tail(out)))
     finally:
         shutil.rmtree(empty_dir, ignore_errors=True)
@@ -244,6 +276,7 @@ def demo_exit_codes(run: dict) -> None:
 
 
 def main() -> int:
+    _utf8_when_piped()
     print(f"python {sys.version.split()[0]} | 目录 {HERE}")
     demo_config()
     demo_collect()
