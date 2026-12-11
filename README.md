@@ -1,7 +1,7 @@
 # shenle-ai-qa
 
 AI 测试全栈的学习与实践仓库：**笔记**（notes）、**能跑的实操**（labs）、**对外站点**（site）。
-一条主线从 Python 基础走到 AI 应用 / Agent / 大模型评估，共 65 章，837 条测试。
+一条主线从 Python 基础走到 AI 应用 / Agent / 大模型评估，共 65 章，842 条测试。
 
 ## 三个入口
 
@@ -26,7 +26,7 @@ scripts/   生成与检查脚本（_check_*.py 为长期只读检查）
 ## 怎么跑
 
 ```powershell
-# 全部实操测试（837 条，其中 15 条需连安卓真机，会自动 skip）
+# 全部实操测试（842 条，其中 15 条需连安卓真机，会自动 skip）
 .\.venv\Scripts\python.exe -m pytest labs -q
 
 # 单章

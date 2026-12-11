@@ -156,7 +156,7 @@ python labs/ch46-toolchain/ch46_runner.py \
 报告：E:\ailearning\shenle-ai-qa\labs\ch46-toolchain\examples\project_data\AI-自动化测试计划\plan-api-demo\result-20261211-161828.yaml
 ```
 
-三条任务为什么能串起来：第一任务把 `new_nickname` 写进变量池的「新昵称」，第二任务从响应里按 `$.data.token` 抽出「登录Token」，第三任务的 `Authorization: Bearer {{登录Token}}` 和 `nickname: {{新昵称}}` 才渲染得出来。变量优先级是**池 > task.input_datas > case.input_datas > env**（`labs/ch46-toolchain/ch46_runner.py:294`），所以用例里写的 `stale-token` 会被前一步的真实 token 覆盖——这条有测试盯着（`test_variable_priority_*`）。
+三条任务为什么能串起来：第一任务把 `new_nickname` 写进变量池的「新昵称」，第二任务从响应里按 `$.data.token` 抽出「登录Token」，第三任务的 <code v-pre>Authorization: Bearer <span v-pre>{{登录Token}}</span></code> 和 <code v-pre>nickname: <span v-pre>{{新昵称}}</span></code> 才渲染得出来。变量优先级是**池 > task.input_datas > case.input_datas > env**（`labs/ch46-toolchain/ch46_runner.py:294`），所以用例里写的 `stale-token` 会被前一步的真实 token 覆盖——这条有测试盯着（`test_variable_priority_*`）。
 
 报告里 `variables` 段落就是链路留下的证据：
 
@@ -233,7 +233,7 @@ variables:
 
 两个细节值得单独记：
 
-- 整个字符串就是一个占位符时，`render` 返回原值而不是 `str()`（`labs/ch46-toolchain/ch46_runner.py:97`），所以数字、布尔、列表能原样进 JSON body；写成 `id-{{n}}` 才会拼成字符串。
+- 整个字符串就是一个占位符时，`render` 返回原值而不是 `str()`（`labs/ch46-toolchain/ch46_runner.py:97`），所以数字、布尔、列表能原样进 JSON body；写成 <code v-pre>id-<span v-pre>{{n}}</span></code> 才会拼成字符串。
 - `--dry-run` 只渲染请求就返回 pass（`labs/ch46-toolchain/ch46_runner.py:443`），既不联网也不写报告。它验的是「变量能不能解析、URL 拼得对不对」，验不了「接口通不通、断言过不过」——别拿 dry-run 绿了当发布依据。
 
 ## 4.4 失败即中止与退出码 0 / 1 / 2
@@ -414,7 +414,7 @@ A：拿同一份计划连跑两次，比对退出码与报告结构；再故意�
 
 ## 延伸知识
 
-- `render` 对「整串就是一个占位符」做了类型保留（`labs/ch46-toolchain/ch46_runner.py:97`）：`"{{n}}"` 返回 `3` 而不是 `"3"`，所以数字能原样进 JSON；一旦外面包了字（`id-{{n}}`），结果必然是字符串。
+- `render` 对「整串就是一个占位符」做了类型保留（`labs/ch46-toolchain/ch46_runner.py:97`）：<code v-pre>"{{n}}"</code> 返回 `3` 而不是 `"3"`，所以数字能原样进 JSON；一旦外面包了字（<code v-pre>id-<span v-pre>{{n}}</span></code>），结果必然是字符串。
 - `urllib_client` 把 4xx/5xx 也当「有响应」返回（`labs/ch46-toolchain/ch46_runner.py:227`），状态码交给断言去判。客户端不替业务决定「401 算不算错」，这是分层的关键：换客户端不影响判定逻辑。
 - `find_case` 每次都全目录扫描（`labs/ch46-toolchain/ch46_runner.py:178`），用例上千条时是 O(n) 的重复 IO。真要上规模，得先建 `case_id → path` 的索引，再谈并行。
 - 报告文件名用秒级时间戳（`labs/ch46-toolchain/ch46_runner.py:401`），同一秒内重跑会互相覆盖；要留全量历史，就把报告改成「时间戳 + 计划名 + 序号」或直接写进结果库。

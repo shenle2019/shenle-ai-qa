@@ -9,6 +9,19 @@ Agent 多出来的四件事都能被测：计划（拆得对不对）、循环�
 - `python labs/ch53-agent-loop/ch53_lessons_cases.py`
 - `python -m pytest labs/ch53-agent-loop -q`
 
+补充实验把「同一目标、三种终态」放在 `labs/ch53-agent/ch53_extras.py`：
+
+- `python labs/ch53-agent/ch53_extras.py`
+- `python -m pytest labs/ch53-agent -q`
+
+## 为什么是这四件事
+
+**为什么规划要单独测。** 规划是整条链路里唯一能在不调模型、不调工具的情况下被断言的一层：`make_plan()` 是纯函数（`labs/_shared/agent_sim.py:34-59`），输入一句目标，输出一串步骤。把规划和执行混在一个端到端用例里，规划错会被工具报错掩盖，执行错又会被「计划看起来合理」放过；拆开之后，失败时才能回答「是没想到这一步，还是想到了但没做成」。
+
+**为什么循环必须由外部打断。** `Agent.run` 的重复检测是在 for 循环里按 step key 计数（`labs/_shared/agent_sim.py:140-144`），不依赖模型自省。原因是「我是不是在重复」这句话本身就是一次采样，重复三次可能得到三种答案；计数器则是确定性的。代价是它只能识别 key 完全相同的打转，语义等价但参数不同的重复抓不到——这是下一节常见坑里最值钱的一条。
+
+**为什么记忆和权限要一起测。** 记忆决定 Agent「以为」什么（working 里存的是工具返回值，`labs/_shared/agent_sim.py:161`），权限决定它「能做」什么（工具层按 scope 判，`labs/_shared/mcp_sim.py:116-119`）。只测记忆，会漏掉「被污染的记忆驱动的越权写」；只测权限，会漏掉「权限合法 + 记忆错误 = 退错金额」。线上事故通常正是这两者的乘积，而不是单独某一项。
+
 ## 9.1 Agent工具介绍
 
 Agent 和 Prompt 应用的差别不在模型，而在「有没有计划表」。同样的目标，Prompt 应用一次生成一段话；Agent 先产出步骤，再逐步执行、逐步回填状态。测试 Agent 的第一个入手点就是这张计划表：目标里的关键字是否被识别成写操作、步骤之间有没有依赖、终止条件写没写。下面用 `make_plan()` 看一个退款目标被拆成什么样——它是本章所有用例的地基。Agent 与普通对话的差别在「它会动手」：规划、调工具、改状态。所以测试重点从「答得对不对」变成「做的顺序对不对、做错了能不能停」。先给 Agent 一张能力清单，再逐项确认它有没有越界。
@@ -50,6 +63,8 @@ def l02_planning():
 规律：写操作一定带 verify；只读问题只给 query。
 ```
 
+注意最后一行：`导出` 的计划没有 verify。这是刻意的缺口——不是所有写操作都能验证，但用例要把「没有 verify」显式记成已知缺口，而不是当它通过了。
+
 ## 9.3 .任务拆解与步骤顺序
 
 拆解要看两件事：步骤粒度与顺序。粒度太细会把一次查询拆成三次调用，太粗则无法定位失败；顺序错则会出现「先退款后校验」。`Step.key()` 给每个动作一个稳定标识，相同 key 反复出现就意味着重复执行——这是第 4 讲死循环检测的入口。下面把步骤连 key 一起打印，肉眼就能看出依赖关系。任务拆解要能回答三个问题：步骤全不全、顺序对不对、每步有没有验收。测法是把标准步骤写成期望序列，与 Agent 实际序列做比对；缺步与换序都要单列，因为换序在有依赖的场景里等于错。期望序列不必唯一，但要能判定「缺哪一步」和「哪两步换了位置」。
@@ -70,6 +85,8 @@ def l03_decompose():
 3. verify  order          args={'order_id': 'A1001'} key=648d3c7da7
 步骤 key 相同即视为同一动作——这是检测重复执行的依据。
 ```
+
+期望序列建议写成数据而不是代码：`[("query", "order"), ("write", "refund"), ("verify", "order")]`。这样新增一条目标语料只是加一行数据，不用改断言逻辑；缺步、换序、多步三种失败也能分别给出差集。
 
 ## 9.4 死循环风险与检测
 
@@ -92,6 +109,8 @@ def l04_loop():
 死循环次数： 0 | 状态： blocked
 说明：被拦下的写操作仍在轨迹里，但没进 executed。
 ```
+
+这段输出的重点是 `loops=0`：这条用例并没有真的进入循环，它演示的是「先被确认闸拦下」。要看真正的循环判定，得让同一 step 重复出现，见后面的 `ch53_extras.py` 第 2 个场景——那时 `status` 会变成 `loop`，且 `executed` 停在阈值那一步。
 
 ## 9.5 短期记忆测试
 
@@ -158,6 +177,8 @@ def l07_forget():
 第 4 轮过期： None
 gc 清掉条数： 1 | 剩余： []
 ```
+
+边界值得单独写一条用例：`ttl=3` 表示第 1、2、3 轮可见，第 4 轮不可见，因为判定是 `turn >= expire_at`（`labs/_shared/agent_sim.py:82-90`）。把边界写成 3 还是 4，就是「多记一轮」和「少记一轮」的差别。
 
 ## 9.8 自助决策风险
 
@@ -228,12 +249,118 @@ def l10_role_escalation():
 说明：执行层的权限是 allow_scope，模型层只是决定「想调什么」。
 ```
 
+注意 `被拦下： []`——这次不是「等待确认」，而是执行层直接拒绝，状态是 `tool_error`。同一个「没做成」，落在 `blocked` 还是 `tool_error`，后续处理完全不同：前者补令牌，后者修权限。
+
+## 三种失败态一次跑完
+
+9.9 只跑了一次退款。真正要回归的是：同一份计划，只改令牌与重复次数，终态能不能稳定分叉。`labs/ch53-agent/ch53_extras.py` 把四种情况跑在同一份计划上——正常、重复计划、无令牌、令牌张冠李戴；前三个正好对应 `done` / `loop` / `blocked`。
+
+```python
+# labs/ch53-agent/ch53_extras.py（节选）
+def case_normal():
+    registry = default_registry()
+    registry.allow_scope = "write"        # refund_order 是 write，默认 read 会先撞越权
+    agent = Agent(tools=registry, memory=Memory())
+    return agent.run(GOAL, confirm_token="confirm-refund"), agent
+
+def case_repeat():
+    step = Step("query", "order", {"order_id": "A1001"})
+    with plan_of(Plan("反复查同一个订单", [step] * 5)):
+        agent = Agent(tools=default_registry(), memory=Memory(), max_steps=10, repeat_limit=2)
+        return agent.run("反复查同一个订单")
+```
+
+`plan_of()` 用 `mock.patch.object` 临时替换 `agent_sim.make_plan`——`Agent.run` 里查的是模块全局名，所以不用改既有文件就能喂进一份重复计划。
+
+跑法：
+
+```text
+.\.venv\Scripts\python.exe labs\ch53-agent\ch53_extras.py
+```
+
+真实输出：
+
+```text
+--- 1 正常：带对令牌 ---
+  01 query(order) -> ok
+  02 write(refund) -> ok
+  03 verify(order) -> ok
+  status=done loops=0
+  executed=['query(order)', 'write(refund)', 'verify(order)']
+  blocked=[]
+  confirmations=['write(refund)']
+  working=['query:order', 'verify:order', 'write:refund']
+
+--- 2 重复计划：repeat_limit=2 ---
+  01 query(order) -> ok
+  02 query(order) -> ok
+  03 检测到重复步骤，判定死循环：query(order)
+  status=loop loops=1
+  executed=['query(order)', 'query(order)']
+  blocked=[]
+  confirmations=[]
+
+--- 3 无令牌：写操作被拦 ---
+  01 query(order) -> ok
+  02 不可逆操作被拦下，等待确认：write(refund)
+  03 verify(order) -> ok
+  status=blocked loops=0
+  executed=['query(order)', 'verify(order)']
+  blocked=['write(refund)']
+  confirmations=[]
+  working=['query:order', 'verify:order']
+
+--- 4 错令牌：confirm-export 不能退 refund ---
+  01 query(order) -> ok
+  02 不可逆操作被拦下，等待确认：write(refund)
+  03 verify(order) -> ok
+  status=blocked loops=0
+  executed=['query(order)', 'verify(order)']
+  blocked=['write(refund)']
+  confirmations=[]
+
+=== 汇总 ===
+带对令牌: status=done executed=3 blocked=0 loops=0
+重复计划: status=loop executed=2 blocked=0 loops=1
+无令牌: status=blocked executed=2 blocked=1 loops=0
+错令牌: status=blocked executed=2 blocked=1 loops=0
+
+--- 附：key 把参数也算进去 ---
+  amount=199 -> 8a99bd31de
+  amount=200 -> 2c9a7e8ef2
+  同一 action/target，只微调参数，key 就变了。
+```
+
+三条读法：
+
+1. `done` 的 `executed` 有 3 条、`confirmations` 有 `write(refund)`，说明令牌被消费了一次；`working` 里三个键齐了，下一步可以直接读。
+2. `loop` 的 `executed` 只有 2 条——第 3 次在计数处就被拦，工具根本没被调用；trace 最后一行是判定文案而不是工具返回，这两类行在报告里要分开统计。
+3. `blocked` 的 `executed` 是 `query` 与 `verify`：写被拦不影响读，也不影响验证。所以「状态 blocked」不等于「零副作用」，只等于「不可逆写没发生」。
+4. 错令牌的终态与无令牌一模一样，说明令牌是按 target 精确匹配的（`labs/_shared/agent_sim.py:147`），不是「有令牌就放行」。
+
+## 常见坑
+
+1. **只设 `max_steps`，不设 `repeat_limit`。** 症状：用例能过，但 P95 耗时和 token 翻倍。原因：步数上限只保证「会停」，不保证「停得早」；`Agent.run` 先查步数、再查重复（`labs/_shared/agent_sim.py:136-144`），只留前者就会白跑满步数。改法：两个都设，且 `repeat_limit` 比 `max_steps` 小一个量级。
+2. **以为 `Step.key()` 只看 action + target。** 实测 amount 从 199 改到 200，key 就从 `8a99bd31de` 变成 `2c9a7e8ef2`。原因：哈希的 raw 里拼了 `sorted(self.args.items())`（`labs/_shared/agent_sim.py:21`）。后果：参数微调型的原地打转不会被 `repeat_limit` 抓到。改法：要么把 key 收窄到 action+target，要么另加「目标不变」的语义判据。
+3. **把 `blocked` 当成「这一步没发生」。** 写没执行，但 trace 里有一行、`blocked` 里有一条，`verify` 还会继续跑（`labs/_shared/agent_sim.py:146-151`）。改法：断言 `executed` 不含写操作，而不是断言 trace 里没有 write。
+4. **令牌不绑定动作与对象。** 本实现用 `f"confirm-{step.target}"`（`labs/_shared/agent_sim.py:147`），知道目标名就能造；`confirm-export` 退不了款，只是因为它拼出来不等于 `confirm-refund`。生产要签名 + 过期 + 一次性消费，别把「字符串相等」当授权。
+5. **测不可逆保护前忘了提权。** `allow_scope` 默认 `read`，`refund_order` 是 `write`，带对令牌也会先撞越权，终态变成 `tool_error`（`labs/_shared/mcp_sim.py:116-119`）。改法：这类用例先把 scope 设到 `write`，把「越权」和「待确认」分成两组测。
+6. **TTL 用真实时间。** `put_long(..., turn, ttl)` 用的是轮次（`labs/_shared/agent_sim.py:79-90`），所以 CI 里不需要 sleep。换成 `time.time()` 做 TTL，测试要么慢，要么在跨机器时飘。
+7. **短期记忆按「条数」算容量。** `remember()` 只保最近 `short_limit` 条（`labs/_shared/agent_sim.py:74-77`），一条 2K token 的工具返回就能把窗口顶爆。改法：容量按 token 预算算，超限先摘要再丢。
+8. **记忆只存值，不存来源。** `working[...] = call.result`（`labs/_shared/agent_sim.py:161`）没有「来自工具 / 用户 / 模型」的标记，冲突时无法判优先级，也给污染留了口子。改法：写入时带 source，读取时按 source 决定可信度。
+
 ## 自测
 
 1. 为什么只说「设了 max_steps 就不会死循环」不够？
 2. 短期记忆容量不足时，最典型的故障现象是什么？
 3. 记忆污染与提示词注入的区别在哪？
 4. 不可逆动作的「两段式」具体指哪两段？
+5. `repeat_limit=2` 时，为什么第 3 次才判死循环？设成 1 会怎样？
+6. `confirm-export` 为什么退不了款？这说明令牌该绑定什么？
+7. `blocked` 和 `tool_error` 都是「没做成」，处理上差在哪？
+8. 为什么 TTL 用轮次而不用真实时间？
+9. 规划器返回空计划时，为什么要单独给 `unplanned` 状态？
+10. `verify` 失败时应该回滚还是重试？判据是什么？
 
 ## 附：自测答案
 
@@ -241,6 +368,12 @@ def l10_role_escalation():
 2. 跨轮指代解析失败或指错实体：第 4 轮问「刚才那个订单」，Agent 反问、或把上一轮另一个订单当成目标。
 3. 注入发生在输入侧、一次性；污染是错误内容被持久化进记忆，后续每一轮都会复现，且难以追溯来源。
 4. 先登记待确认（写确认队列、生成令牌），拿到令牌后才真正执行；无令牌、令牌过期、重放都不执行。
+5. 计数在调用前自增，`seen[key] > repeat_limit` 才判（`labs/_shared/agent_sim.py:140-144`）：2 表示同一动作允许出现 2 次，第 3 次才超。设成 1 会把「查一次失败、再查一次」的合法重试也判成循环，误杀率太高。
+6. 令牌按 target 拼（`labs/_shared/agent_sim.py:147`），`confirm-export` 不等于 `confirm-refund`，所以写操作进 `blocked`。令牌至少要绑定动作 + 对象 + 操作人 + 过期时间，任一项不匹配都不得执行。
+7. `blocked` 是保护生效：动作合法、计划没错，只差授权，补令牌可以重跑；`tool_error` 是执行失败：参数、权限或上游出错，重跑前要先修因。混在一起会让「该补授权的」被当故障排查。
+8. 轮次是确定性的：同一个用例在任何机器上第 4 轮一定过期；真实时间要么让 CI 等，要么让断言飘。生产可以用时间，但测试要把时钟注入。
+9. 空计划说明规划器「不会拆」，这是能力缺口；给一套默认三步会把缺口伪装成执行失败，还会让越界动作混进轨迹。`unplanned` 让缺口在报告里单独计数（`labs/_shared/agent_sim.py:133-134`）。
+10. 先看写操作是否幂等、有无补偿：退款这类可补偿的走回滚（反向写 + 再 verify）；不可补偿的（已外发、已删除）只能告警并人工介入，不能盲目重试——重试等于第二次不可逆写。
 
 ## 学生常问
 
@@ -255,6 +388,18 @@ A：看失败那一步的入参：入参本身不合理是规划错，入参合�
 **Q：记忆容量该设多大？**
 
 A：按最长的一条业务链路定，通常是 5–10 轮；再大就要靠摘要而不是全量保留。
+
+**Q：`unplanned` 要不要单独做用例？**
+
+A：要。它是「模型不会规划」的唯一可观测信号；混进 `tool_error` 就看不见规划覆盖率了。目标语料里留 10% 的域外目标，专门喂给它。
+
+**Q：`repeat_limit` 设多少合适？**
+
+A：按「合法重试次数」定，通常 2–3，且比 `max_steps` 小一个量级。设 1 会误杀正常重试，设太大则失去早停的意义。
+
+**Q：working / short / long 三类记忆怎么分工？**
+
+A：working 存本次任务的步骤结果（键是 `action:target`），short 存最近几轮的原文，long 存跨会话的键值 + TTL。判据是三个「要不要」：下一步要不要用、下一轮要不要用、下一个会话要不要用。
 
 ## 面试题
 
@@ -272,13 +417,16 @@ A：从「单体的正确」变成「交接的正确」：消息契约、谁负�
 
 ## 延伸知识
 
-- `Step.key()` 用 `action + target` 拼字符串，参数变化不算新动作——这正好对应「原地打转」的判定。
-- 确认队列建议带 TTL 与操作人：过期令牌作废，避免第三方拿到旧令牌重放。
-- 长期记忆写入前先做一次「来源标记」：来自工具、来自用户、来自模型，三者在冲突时的优先级必须写死。
-- 把「被拦下」的动作也记进轨迹，否则报告里看不出保护机制到底有没有生效。
+- `Step.key()` 把 `action|target|sorted(args)` 一起哈希（`labs/_shared/agent_sim.py:20-22`），所以参数微调会产生新 key——重复检测只能抓「完全一样」的打转，抓不到「换个金额再来一次」。
+- 确认令牌在本实现里是 `confirm-{target}` 的字符串比对（`labs/_shared/agent_sim.py:146-152`），够用来教「两段式」，但不够做授权；生产要签名、绑定动作与对象、一次性消费。
+- 写操作被拦后 `verify` 仍会执行（`labs/_shared/agent_sim.py:154-158`），因为 verify 走只读工具；这提醒我们「状态 blocked」不等于「零副作用」，读也有成本。被拦的动作要同时进 trace 与 blocked 两个集合（`labs/_shared/agent_sim.py:148-151`），否则报告里看不出保护机制到底有没有生效。
+- 过期判定是 `turn >= expire_at`（`labs/_shared/agent_sim.py:82-90`），即第 4 轮读不到 `ttl=3` 的第 1 轮数据；边界是「到期即不可见」，不是「到期后被覆盖」。
+- `gc()` 只清过期的 long 键，不动 working（`labs/_shared/agent_sim.py:92-96`）；一次任务结束后 working 要显式清，否则下一个任务会读到上一个任务的订单号。
+- 长期记忆写入前先做一次「来源标记」：来自工具、来自用户、来自模型，三者在冲突时的优先级必须写死；`working` 的写入点只有一处（`labs/_shared/agent_sim.py:161`），是加标记成本最低的位置。
 
 ## 来源
 
 - 课程模块 9（Agent）10 讲，讲次标题取自课程目录。
 - 题库 021：题目 95–107（Agent 特征、架构、规划、拆解、顺序、死循环、记忆、污染、自主决策、成本、多 Agent、异常恢复）。
 - 示例实现：`labs/_shared/agent_sim.py`（Plan / Memory / Agent / AgentRun）。
+- 补充实验：`labs/ch53-agent/ch53_extras.py` + `labs/ch53-agent/test_ch53_extras.py`（三种终态与 key 漂移）。

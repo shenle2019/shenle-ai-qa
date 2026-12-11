@@ -11,7 +11,7 @@ title: shenle-test-runner
 执行测试计划的**规约**，外加本仓库提供的一个**最小实现**。
 
 - 规约（`SKILL.md` + `references/detail.md`）：计划/编排/用例/动态函数/环境变量五类目录怎么组织，
-  `{{变量}}` 按什么顺序解析，一条任务失败算不算整体失败。
+  <code v-pre>{{变量}}</code> 按什么顺序解析，一条任务失败算不算整体失败。
 - 实现（`labs/ch46-toolchain/ch46_runner.py`）：把规约里能自动化的部分变成代码——读计划、按 `type` 分发、
   变量池传值、断言、落报告、给退出码。
 
@@ -26,7 +26,7 @@ title: shenle-test-runner
 
 - 读 `AI-自动化测试计划/<plan>/meta.yaml`：取 `environmentKey`、`executionStrategy`、`flows[]`
 - 串行跑：flow → case_flow → task，数组顺序就是执行顺序（本实现不支持并行）
-- 变量解析优先级：**变量池 > task.input_datas > case.input_datas > env_var**，找不到就报「变量未绑定：{{xxx}}」
+- 变量解析优先级：**变量池 > task.input_datas > case.input_datas > env_var**，找不到就报「变量未绑定：<span v-pre>{{xxx}}</span>」
 - 抽值回写：`output_datas` 支持 `$.data.token` 这类 JSONPath，写进变量池供后续任务用
 - 失败即中止：`serial` 下一条任务失败，后续任务不再执行，报告里保留已跑过的步骤
 - 退出码：`0` 全通过 / `1` 有用例失败 / `2` 计划或配置本身有问题
@@ -74,7 +74,7 @@ python labs/ch46-toolchain/ch46_runner.py \
 
 | 现象 | 原因 | 怎么修 |
 | --- | --- | --- |
-| `变量未绑定：{{登录Token}}` | 上一步没写 `output_datas`，或名字不一致 | 对齐名字；先跑 `--dry-run` 看渲染 |
+| <code v-pre>变量未绑定：<span v-pre>{{登录Token}}</span></code> | 上一步没写 `output_datas`，或名字不一致 | 对齐名字；先跑 `--dry-run` 看渲染 |
 | 用了用例默认值而不是注入值 | `task.input_datas` 的 `name` 和用例里的不字面一致 | 中文名也要完全一致 |
 | `找不到 function_code == xxx` | META 头的 `function_code` 与 `source_id` 不一致 | 打开 `.py` 首行核对 |
 | `type=web 不在本进程里跑` | 用了最小实现跑 web/app | 交给 `shenle-web-cli` / `shenle-android-cli` |

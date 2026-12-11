@@ -1,6 +1,6 @@
 # 第 43 章 · 用例与关键字执行器
 
-一条用例 = 一串步骤，每步是「关键字 + 参数」。执行器要做四件事：把 `{{var}}` 换成值、按顺序分发关键字、遇到失败停下、把每一步的请求与响应整理成能落库的结构。代码在 `labs/_shared/platform_kit/executor.py`（443 行，2026-12 核对；旧稿写的 428 行已过期），属于「测试全栈知识库」的平台层。
+一条用例 = 一串步骤，每步是「关键字 + 参数」。执行器要做四件事：把 <code v-pre>{{var}}</code> 换成值、按顺序分发关键字、遇到失败停下、把每一步的请求与响应整理成能落库的结构。代码在 `labs/_shared/platform_kit/executor.py`（443 行，2026-12 核对；旧稿写的 428 行已过期），属于「测试全栈知识库」的平台层。
 
 ## 0. 在这台平台上的位置
 
@@ -9,20 +9,20 @@
 - **它负责**：一条用例从「读配置」到「出断言结果」的全部动作：渲染变量、发请求、断言、抽值回写。
 - **它不负责**：不排队、不做计划级重试编排、不生成报告——排队与 worker 归 ch44，报告归 ch45；单步内部的网络层重试是本章自己的事（见 §3 的 `retry` 一条）。
 - **在平台上看到的**：平台里点某条接口的「调试」，背后就是本章的 `Executor.run_case`；返回的那份 `CaseResult` 会原样进执行记录。
-- **它不读环境变量**：`${VAR}` 在更早的配置层就被 `config.expand` 换掉了（`labs/_shared/platform_kit/config.py:77-103`）；执行器只认 `{{var}}` 和调用方传进来的 `Context`。
+- **它不读环境变量**：`${VAR}` 在更早的配置层就被 `config.expand` 换掉了（`labs/_shared/platform_kit/config.py:77-103`）；执行器只认 <code v-pre>{{var}}</code> 和调用方传进来的 `Context`。
 
 ## 1. 知识地图
 
 读这一章的顺序就是数据流的方向：
 
 - `Context`（`labs/_shared/platform_kit/executor.py:39-61`）：三层变量桶，一条用例共用一份。
-- `render` / `pick`（`labs/_shared/platform_kit/executor.py:64-91`）：把 `{{var}}` 换成值，把 `data.items.0.id` 取出来。
+- `render` / `pick`（`labs/_shared/platform_kit/executor.py:64-91`）：把 <code v-pre>{{var}}</code> 换成值，把 `data.items.0.id` 取出来。
 - `Assertion` / `parse_assertions`（`labs/_shared/platform_kit/executor.py:97-189`）：把断言从「一行字符串」统一成对象。
 - `Executor.run_case`（`labs/_shared/platform_kit/executor.py:293-349`）：按 `steps` 逐条分发，失败即停，异常收成结果。
 - `StepResult` / `CaseResult`（`labs/_shared/platform_kit/executor.py:195-246`）：结果结构，一行对应 `results` 表的一行。
 - `save_result`（`labs/_shared/platform_kit/executor.py:422-443`）：落库；ch45 的报告只读这张表。
 
-上游还要多算一层：`${VAR}` 由 `config.expand` 在配置编译时展开（`labs/_shared/platform_kit/config.py:77-103`），`{{var}}` 才轮到本章的 `render`。下游：ch41 的 `Config.for_env()` 提供 `Context(env=...)`；ch44 的 worker 只消费 `CaseResult.ok` 这个布尔；ch45 的 `load_outcomes` 从 `results` 反序列化回 `Outcome`。执行器本身不碰数据库，也不知道「计划」是什么——这是它能被单独测试的原因。
+上游还要多算一层：`${VAR}` 由 `config.expand` 在配置编译时展开（`labs/_shared/platform_kit/config.py:77-103`），<code v-pre>{{var}}</code> 才轮到本章的 `render`。下游：ch41 的 `Config.for_env()` 提供 `Context(env=...)`；ch44 的 worker 只消费 `CaseResult.ok` 这个布尔；ch45 的 `load_outcomes` 从 `results` 反序列化回 `Outcome`。执行器本身不碰数据库，也不知道「计划」是什么——这是它能被单独测试的原因。
 
 ## 2. 核心概念
 
@@ -30,7 +30,7 @@
 | --- | --- | --- |
 | `Context` | 三层作用域容器：`case` / `env` / `global_` | `labs/_shared/platform_kit/executor.py:39-61` |
 | `get` / `put` | 按 case → env → global 找键；写默认只写 case | `labs/_shared/platform_kit/executor.py:51-61` |
-| `render` | 递归替换 `{{var}}`；整串只有一个占位符时返回原值 | `labs/_shared/platform_kit/executor.py:64-75` |
+| `render` | 递归替换 <code v-pre>{{var}}</code>；整串只有一个占位符时返回原值 | `labs/_shared/platform_kit/executor.py:64-75` |
 | `pick` | 点号路径取值，支持 `items.0.id` 这类列表下标 | `labs/_shared/platform_kit/executor.py:78-91` |
 | `Assertion` | 一条断言：`op` + `target` + `path` + `expect` | `labs/_shared/platform_kit/executor.py:97-146` |
 | `parse_assertions` | 把字符串写法与字典写法统一成 `Assertion` 列表 | `labs/_shared/platform_kit/executor.py:149-189` |
@@ -41,9 +41,9 @@
 
 六个内置关键字：`http`、`status`、`json`、`extract`、`sleep`、`echo`（`keywords()` 从 `kw_` 前缀的方法名扫出来，`labs/_shared/platform_kit/executor.py:359-361`）。
 
-### 2.1 为什么占位符分两层：`${VAR}` 先消失，`{{var}}` 后消失
+### 2.1 为什么占位符分两层：`${VAR}` 先消失，<code v-pre>{{var}}</code> 后消失
 
-配置层用 `${...}`（`labs/_shared/platform_kit/config.py:27`），执行层用 `{{...}}`（`labs/_shared/platform_kit/executor.py:25`）。两个正则都只认自己那套，互不兜底。实跑：
+配置层用 `${...}`（`labs/_shared/platform_kit/config.py:27`），执行层用 <code v-pre>{{...}}</code>（`labs/_shared/platform_kit/executor.py:25`）。两个正则都只认自己那套，互不兜底。实跑：
 
 ```text
 config.expand 带值： Bearer t-1
@@ -58,11 +58,11 @@ config.expand 默认值： guest
 
 为什么不在执行器里合并成一套语法：
 
-- **时机不同**：配置在计划编译时展开一次，值来自 `os.environ` 与配置文件；`{{var}}` 每一步都可能变（`extract` 刚写进去的 id，下一步就要用），必须在 `run_case` 里按 `Context` 现算。
-- **职责不同**：执行器不 `import os`，也就不可能知道环境变量。要让 `{{VAR}}` 也读环境，就得把 `os.environ` 塞进 `Context.env`——那等于让「被测系统的响应」和「部署机的密钥」共享一个命名空间。
-- **错误归属不同**：`${}` 缺值是配置错误（`ConfigError`，计划根本编不出来）；`{{}}` 缺值是渲染错误（`RenderError`，某条用例的某一步失败）。分开才能让 ch44 只跳过一条用例，而不是整批崩。
+- **时机不同**：配置在计划编译时展开一次，值来自 `os.environ` 与配置文件；<code v-pre>{{var}}</code> 每一步都可能变（`extract` 刚写进去的 id，下一步就要用），必须在 `run_case` 里按 `Context` 现算。
+- **职责不同**：执行器不 `import os`，也就不可能知道环境变量。要让 <code v-pre>{{VAR}}</code> 也读环境，就得把 `os.environ` 塞进 `Context.env`——那等于让「被测系统的响应」和「部署机的密钥」共享一个命名空间。
+- **错误归属不同**：`${}` 缺值是配置错误（`ConfigError`，计划根本编不出来）；<code v-pre>{{}}</code> 缺值是渲染错误（`RenderError`，某条用例的某一步失败）。分开才能让 ch44 只跳过一条用例，而不是整批崩。
 
-### 2.2 `{{var}}` 的取值顺序：case → env → global_
+### 2.2 <code v-pre>{{var}}</code> 的取值顺序：case → env → global_
 
 `Context.get` 就是一个 for 循环（`labs/_shared/platform_kit/executor.py:51-55`）：先 `self.case`，再 `self.env`，最后 `self.global_`，都没有才抛 `RenderError`。`put` 默认写 `case`（`labs/_shared/platform_kit/executor.py:57-61`），所以 `extract` 抽出来的值天然只影响当前用例。
 
@@ -81,7 +81,7 @@ config.expand 默认值： guest
 
 ### 2.3 为什么整串只有一个占位符时要返回原值
 
-`render` 先看 `VAR_RE.fullmatch(value.strip())`（`labs/_shared/platform_kit/executor.py:67-69`）：整串只有一个 `{{var}}` 就直接 `ctx.get` 返回，不做 `str` 转换；否则才走 `sub` 拼接（`labs/_shared/platform_kit/executor.py:70`）。实跑：
+`render` 先看 `VAR_RE.fullmatch(value.strip())`（`labs/_shared/platform_kit/executor.py:67-69`）：整串只有一个 <code v-pre>{{var}}</code> 就直接 `ctx.get` 返回，不做 `str` 转换；否则才走 `sub` 拼接（`labs/_shared/platform_kit/executor.py:70`）。实跑：
 
 ```text
 render('{{page_size}}') -> 5 (int)
@@ -93,9 +93,9 @@ render('  {{page_size}}  ') -> 5 (int)
 四个结果里有两个容易被忽略：
 
 - **类型保住了**：`5` 还是 int，`False` 还是 bool。若统一 `str`，`False` 会变成 `'False'`——非空字符串在 Python 里判真，塞进 JSON body 也成了字符串而不是布尔；`page_size` 也会从数字变成 `'5'`。
-- **空格被吃掉**：`"  {{page_size}}  "` 也命中 `fullmatch`，前后空格随 `strip()` 一起消失。要保留空格就不能让整串只有一个占位符——这是有意的取舍，不是 bug。
+- **空格被吃掉**：<code v-pre>"  <span v-pre>{{page_size}}</span>  "</code> 也命中 `fullmatch`，前后空格随 `strip()` 一起消失。要保留空格就不能让整串只有一个占位符——这是有意的取舍，不是 bug。
 
-另一个细节：`{{data.id}}` 查的是**键名就叫 `data.id`** 的扁平值，不是嵌套字典。`Context(case={"data.id": 9})` 能取到 9；`Context(case={"data": {"id": 1}})` 取不到，报 `变量未绑定：{{data.id}}`。嵌套取值要用 `pick` 或 `extract` 的 `path`，别指望变量名里的点。
+另一个细节：<code v-pre>{{data.id}}</code> 查的是**键名就叫 `data.id`** 的扁平值，不是嵌套字典。`Context(case={"data.id": 9})` 能取到 9；`Context(case={"data": {"id": 1}})` 取不到，报 <code v-pre>变量未绑定：<span v-pre>{{data.id}}</span></code>。嵌套取值要用 `pick` 或 `extract` 的 `path`，别指望变量名里的点。
 
 ### 2.4 `pick` 的 JSONPath 子集：只有点号和列表下标
 
@@ -148,7 +148,7 @@ pick('$.data.items') -> RenderError: 抽取失败：$.data.items 在 $ 处不存
 - **作用域顺序 case → env → global**：读的时候从窄到宽找，写的时候只写 `case`（`labs/_shared/platform_kit/executor.py:51-61`），`extract` 要显式 `scope="global"` 才往上传。
   否决了什么——全局一个大字典，或者让 env 覆盖 case。为什么——用例的临时值必须能盖住环境默认值（环境 `page_size: 20`、用例写 5 就该是 5）；反过来 env 盖 case，刚 `extract` 出来的值在同一条用例里就读不到了。
 - **整串单占位符返回原值**：选了什么——`VAR_RE.fullmatch` 命中就直接 `return ctx.get(...)`，不转字符串（`labs/_shared/platform_kit/executor.py:67-69`）。
-  否决了什么——一律 `sub` 成 `str`。为什么——`{{page_size}}` 要能以 int 进 query，`{{flag}}` 要保住 `False`，转成 `"false"` 之后后端照样判真；混在句子里的仍走拼接，`page={{page_size}}` 得到 `'page=5'`。
+  否决了什么——一律 `sub` 成 `str`。为什么——<code v-pre>{{page_size}}</code> 要能以 int 进 query，<code v-pre>{{flag}}</code> 要保住 `False`，转成 `"false"` 之后后端照样判真；混在句子里的仍走拼接，<code v-pre>page=<span v-pre>{{page_size}}</span></code> 得到 `'page=5'`。
 - **`Assertion` 的三种 target 分开**：选了什么——`status` 量响应码、`body` 量整段文本、`json` 量解析后的字段，`path` 只在 `json` 下生效（`labs/_shared/platform_kit/executor.py:114-119`）。
   否决了什么——一个 `expect` 加自动猜测（先试 JSON 再退回文本）。为什么——混在一起，失败信息会变成「期望 200 实际 None」：响应不是 JSON 时 `json` 域取到的就是 `None`，看的人分不清是接口错了还是断言写错了。
 - **`retry` 只对网络层失败生效**：选了什么——`retriable = action == "http" and "网络层失败" in str(exc)`（`labs/_shared/platform_kit/executor.py:329`），断言失败不重试，退避 `min(0.05 * attempts, 0.3)`（`labs/_shared/platform_kit/executor.py:332`）。
@@ -161,7 +161,7 @@ pick('$.data.items') -> RenderError: 抽取失败：$.data.items 在 $ 处不存
   否决了什么——软失败算通过，或者软失败也立刻 break。为什么——一个页面 5 个检查点，硬断言在第一个就停，只能修一个再跑一次；软断言一次拿全 5 个问题。但整体仍判失败，否则「全软」等于永远绿灯。
 - **未知关键字立即报错**：选了什么——`_dispatch` 找不到 `kw_<action>` 就抛 `RunError`，并列出全部可用关键字（`labs/_shared/platform_kit/executor.py:353-357`）。
   否决了什么——静默跳过不认识的步骤。为什么——跳过等于假通过，而且要到很久以后才发现这一步从来没执行过。
-- **占位符分两层而不是一套语法**：`${}` 归 `config.expand`（`labs/_shared/platform_kit/config.py:77-103`），`{{}}` 归 `render`（`labs/_shared/platform_kit/executor.py:64-75`）。否决在执行器里同时读 `os.environ`。为什么——配置错误和用例错误要分开报，密钥也只该在配置层出现一次。
+- **占位符分两层而不是一套语法**：`${}` 归 `config.expand`（`labs/_shared/platform_kit/config.py:77-103`），<code v-pre>{{}}</code> 归 `render`（`labs/_shared/platform_kit/executor.py:64-75`）。否决在执行器里同时读 `os.environ`。为什么——配置错误和用例错误要分开报，密钥也只该在配置层出现一次。
 - **`pick` 不引第三方 JSONPath**：14 行、零依赖、错误能精确到段（`labs/_shared/platform_kit/executor.py:78-91`）。否决 `jsonpath-ng`。为什么——本章只需要「取一个已知路径」，过滤、通配会把依赖和语法一起带进来；真需要时 ch46 另有 `pick_json`（`labs/ch46-toolchain/ch46_runner.py:123-143`）。
 
 ## 4. 契约
@@ -226,7 +226,7 @@ def save_result(store, execution_id: str, result: CaseResult) -> str
 
 ## 5. 常见坑
 
-- **NEVER** 把 `${TOKEN}` 写进步骤参数 —— `render` 只认 `{{}}`（`labs/_shared/platform_kit/executor.py:25`），实测 `render("${TOKEN}")` 原样返回 `'${TOKEN}'`。URL 里带 `${}` 会变成字面路径；更糟的是没有断言的步骤对 404 照样 `ok=True`（见下一条），你以为在测接口，其实在测「404 页面」。
+- **NEVER** 把 `${TOKEN}` 写进步骤参数 —— `render` 只认 <code v-pre>{{}}</code>（`labs/_shared/platform_kit/executor.py:25`），实测 `render("${TOKEN}")` 原样返回 `'${TOKEN}'`。URL 里带 `${}` 会变成字面路径；更糟的是没有断言的步骤对 404 照样 `ok=True`（见下一条），你以为在测接口，其实在测「404 页面」。
 - **NEVER** 以为 404 会让用例失败 —— `kw_http` 只在 `status >= 500` 且没有断言时抛 `RunError`（`labs/_shared/platform_kit/executor.py:390-391`）；4xx 原样进 `StepResult.response`，没有断言就 `ok=True`。实测 404 步骤 `ok=True`，500 步骤 `步骤1 失败：服务端错误：HTTP 500`。要判 404 就写 `status==404`。
 - **NEVER** 在第一个 `http` 之前写 `json`/`status` —— 它们读 `__last_body`/`__last_status`，`ctx.get` 找不到就抛 `RenderError`（`labs/_shared/platform_kit/executor.py:399-404`、`labs/_shared/platform_kit/executor.py:393-397`），而 `run_case` 对 `RenderError` 是直接 `raise`（`labs/_shared/platform_kit/executor.py:327-328`），整条用例连结果行都没有。
 - **NEVER** 对 int 用 `len_gte` —— `len(actual)` 抛 `TypeError: object of type 'int' has no len()`（`labs/_shared/platform_kit/executor.py:143-145`），不是 `RunError`，会穿出 `run_case`。要量数值用 `ge`，要量长度先确认字段是 list 或 str。
@@ -275,7 +275,7 @@ cd E:\ailearning\shenle-ai-qa
 SMOKE_OK
 ```
 
-`[OK] 用例结果: (True, [True, True, True])` 是验收点：三步全通过，且 `extract` 之后 `echo` 能读到 `{{order_id}}`。
+`[OK] 用例结果: (True, [True, True, True])` 是验收点：三步全通过，且 `extract` 之后 `echo` 能读到 <code v-pre>{{order_id}}</code>。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest labs/ch40-45-e2e -q
@@ -463,11 +463,11 @@ soft：ok=False, steps=2, evidence=["步骤1: 断言失败 eq data.status：期�
 **1. 为什么作用域顺序是 case → env → global，而不是反过来？**
 查找要从最具体到最通用：用例里写的值优先于环境默认值，环境值优先于跨用例的全局值。反过来会让「临时覆盖」失效，`extract` 刚存进 case 的值也会被 env 的同名键盖掉。注意 ch46 的 runner 是另一套顺序（池 > task > case > env），引用时写明是哪一层。
 
-**2. `render("{{page_size}}")` 和 `render("page={{page_size}}")` 返回什么？**
+**2. <code v-pre>render("<span v-pre>{{page_size}}</span>")</code> 和 <code v-pre>render("page=<span v-pre>{{page_size}}</span>")</code> 返回什么？**
 前者返回 `5`（int，实测），后者返回 `'page=5'`（str）。判据是 `VAR_RE.fullmatch`：整串只有一个占位符才走「返回原值」分支，否则走字符串替换。前者的前后空格会被 `strip()` 吃掉。
 
-**3. `${TOKEN}` 和 `{{TOKEN}}` 有什么区别？**
-`${TOKEN}` 是配置层语法，由 `config.expand` 在计划编译时展开，支持 `${TOKEN:-默认值}`，缺值抛 `ConfigError`；`{{TOKEN}}` 是执行层语法，由 `render` 在每一步按 `Context` 展开，缺值抛 `RenderError`。执行器不认 `${}`，实测原样返回 `'${TOKEN}'`。
+**3. `${TOKEN}` 和 <code v-pre>{{TOKEN}}</code> 有什么区别？**
+`${TOKEN}` 是配置层语法，由 `config.expand` 在计划编译时展开，支持 `${TOKEN:-默认值}`，缺值抛 `ConfigError`；<code v-pre>{{TOKEN}}</code> 是执行层语法，由 `render` 在每一步按 `Context` 展开，缺值抛 `RenderError`。执行器不认 `${}`，实测原样返回 `'${TOKEN}'`。
 
 **4. 三种 `target` 为什么必须分开？**
 因为三者量的东西不同：`status` 是响应码、`body` 是整段文本、`json` 是解析后的字段。合并成一个字段后，非 JSON 响应的 `json` 取值是 `None`，失败信息会变成「期望 200 实际 None」，看不出是接口坏了还是断言写错了。
@@ -512,7 +512,7 @@ A：报错，且要指出变量名。`config.expand` 抛 `ConfigError` 时会把
 A：拆开才能区分「请求失败」和「断言失败」。合在一起时，一个 500 你分不清是网络层挂了还是服务端真返回了 500。现在 `http` 负责把状态码放进 `StepResult.response`，`status` 负责下判断。
 
 **Q：`${TOKEN}` 为什么不能直接写在步骤里？**
-A：执行器的 `VAR_RE` 只匹配 `{{}}`（`labs/_shared/platform_kit/executor.py:25`），`${}` 在配置编译时就已经处理完了。步骤里的 `${TOKEN}` 会原样留在 URL/头里；要在用例里引用变量，写 `{{token}}`，并确保 `Context` 里有这个键。
+A：执行器的 `VAR_RE` 只匹配 <code v-pre>{{}}</code>（`labs/_shared/platform_kit/executor.py:25`），`${}` 在配置编译时就已经处理完了。步骤里的 `${TOKEN}` 会原样留在 URL/头里；要在用例里引用变量，写 <code v-pre>{{token}}</code>，并确保 `Context` 里有这个键。
 
 ## 11. 面试题
 
