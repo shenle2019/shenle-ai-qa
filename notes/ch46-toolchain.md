@@ -176,11 +176,11 @@ variables:
 
 | 目录 | 放什么 | 谁引用它 | 不写什么 |
 | --- | --- | --- | --- |
-| `AI-自动化测试计划/` | 一个子目录 = 一份计划，`meta.yaml` 声明环境与编排列表 | `find_plan` 按目录名找（`:158`） | 不写请求细节 |
+| `AI-自动化测试计划/` | 一个子目录 = 一份计划，`meta.yaml` 声明环境与编排列表 | `find_plan` 按目录名找（`labs/ch46-toolchain/ch46_runner.py:158`） | 不写请求细节 |
 | `AI-自动化测试编排/` | `case_flows[].tasks[]`，任务顺序与 `source_id` | `meta.yaml` 的 `sourceFlowFile` | 不写 URL、不写断言 |
-| `AI-自动化测试用例/` | 按 `api/` 等类型分目录，一份 YAML 一个 `case_id` | 编排里的 `source_id`，`find_case` 按 `case_id` 匹配（`:173`） | 不写「先跑哪个」 |
-| `AI-动态函数管理/` | 首行 META + `execute(**kwargs)` 的 Python 文件 | 编排里的 `source_id`，按 `function_code` 匹配（`:186`） | 不写业务流程 |
-| `AI-环境变量/` | `<environmentKey>/env_var.yaml`，扁平 key | `meta.yaml` 的 `environmentKey`（`:165`） | 不写用例专属数据 |
+| `AI-自动化测试用例/` | 按 `api/` 等类型分目录，一份 YAML 一个 `case_id` | 编排里的 `source_id`，`find_case` 按 `case_id` 匹配（`labs/ch46-toolchain/ch46_runner.py:173`） | 不写「先跑哪个」 |
+| `AI-动态函数管理/` | 首行 META + `execute(**kwargs)` 的 Python 文件 | 编排里的 `source_id`，按 `function_code` 匹配（`labs/ch46-toolchain/ch46_runner.py:186`） | 不写业务流程 |
+| `AI-环境变量/` | `<environmentKey>/env_var.yaml`，扁平 key | `meta.yaml` 的 `environmentKey`（`labs/ch46-toolchain/ch46_runner.py:165`） | 不写用例专属数据 |
 
 把这五层串起来的实际链路（`ch46_extras.py` 的 `structure` 段真读出来的）：
 
@@ -198,7 +198,7 @@ variables:
 
 **为什么拆五层，而不是一份大 YAML？** 因为改动的频率不一样：环境（地址、账号）按部署换，用例（请求、断言）按需求换，编排（顺序）按场景换，计划（跑哪些编排）按发版节奏换。拆开之后，切环境只动 `env_var.yaml`，同一批用例能被三条编排复用；合成一份大文件，改一个地址要动全量文件，diff 里全是噪音，也做不了「同一用例多场景复用」。
 
-代价也要说清楚：五层意味着四跳引用，任何一跳写错都表现为「找不到」，所以 runner 的报错必须带路径。`find_case` 找不到时会把整个用例目录打出来（`labs/ch46-toolchain/ch46_runner.py:183`），`find_plan` 会打出拼出来的绝对路径（`:161`），就是为了让人不用猜。
+代价也要说清楚：五层意味着四跳引用，任何一跳写错都表现为「找不到」，所以 runner 的报错必须带路径。`find_case` 找不到时会把整个用例目录打出来（`labs/ch46-toolchain/ch46_runner.py:183`），`find_plan` 会打出拼出来的绝对路径（`labs/ch46-toolchain/ch46_runner.py:161`），就是为了让人不用猜。
 
 还有一个容易误会的地方：**用例文件名不参与匹配**。`find_case` 遍历目录、读 YAML、比 `case_id`（`labs/ch46-toolchain/ch46_runner.py:178`），所以 `正常登录.yaml` 改名叫 `login.yaml` 不影响执行；反过来，两份文件写同一个 `case_id`，谁排在前面谁生效。测试 `test_case_lookup_by_case_id_not_filename` 锁的就是这一点。
 
@@ -211,12 +211,12 @@ variables:
 3. `case.input_datas`——用例自带的默认值；
 4. `env`——环境文件里的扁平 key。
 
-四层都没有，直接抛「变量未绑定」，并且把占位符名字原样打出来（`:305`），不会静默变成空串。这一点很关键：空串会让请求「看起来发出去了」，断言却查不出根因。
+四层都没有，直接抛「变量未绑定」，并且把占位符名字原样打出来（`labs/ch46-toolchain/ch46_runner.py:305`），不会静默变成空串。这一点很关键：空串会让请求「看起来发出去了」，断言却查不出根因。
 
 值的写入只有两个口子：
 
 - 动态函数：META 里 `outputs` 的 `key` → `name` 映射，执行完把 `produced[key]` 写进池（`labs/ch46-toolchain/ch46_runner.py:430`）；
-- 接口任务：`output_datas[].value` 以 `$` 开头就按 JSONPath 抽，否则当模板渲染（`:455`）。
+- 接口任务：`output_datas[].value` 以 `$` 开头就按 JSONPath 抽，否则当模板渲染（`labs/ch46-toolchain/ch46_runner.py:455`）。
 
 `ch46_extras.py` 的 `priority` 段造了四个最小项目，同一层里同时给 `probe` 赋值，用真 runner 的 `--dry-run` 把渲染结果打出来：
 
@@ -234,19 +234,19 @@ variables:
 两个细节值得单独记：
 
 - 整个字符串就是一个占位符时，`render` 返回原值而不是 `str()`（`labs/ch46-toolchain/ch46_runner.py:97`），所以数字、布尔、列表能原样进 JSON body；写成 `id-{{n}}` 才会拼成字符串。
-- `--dry-run` 只渲染请求就返回 pass（`:443`），既不联网也不写报告。它验的是「变量能不能解析、URL 拼得对不对」，验不了「接口通不通、断言过不过」——别拿 dry-run 绿了当发布依据。
+- `--dry-run` 只渲染请求就返回 pass（`labs/ch46-toolchain/ch46_runner.py:443`），既不联网也不写报告。它验的是「变量能不能解析、URL 拼得对不对」，验不了「接口通不通、断言过不过」——别拿 dry-run 绿了当发布依据。
 
 ## 4.4 失败即中止与退出码 0 / 1 / 2
 
-串行策略下，一条任务失败就 `break`，同一条 `case_flow` 里后面的任务不再执行，后面的编排也不再跑（`labs/ch46-toolchain/ch46_runner.py:369`、`:385`）。失败的那条任务会以 `status: fail` 落进报告，`error` 是异常原文；未预期异常还会带三行栈（`:378`），避免「报告全绿但其实没跑」。
+串行策略下，一条任务失败就 `break`，同一条 `case_flow` 里后面的任务不再执行，后面的编排也不再跑（`labs/ch46-toolchain/ch46_runner.py:369`、`labs/ch46-toolchain/ch46_runner.py:385`）。失败的那条任务会以 `status: fail` 落进报告，`error` 是异常原文；未预期异常还会带三行栈（`labs/ch46-toolchain/ch46_runner.py:378`），避免「报告全绿但其实没跑」。
 
 退出码只有三个，和「失败」不是一回事（`labs/ch46-toolchain/ch46_runner.py:39`）：
 
 | 退出码 | 含义 | 谁产生 | 典型场景 |
 | --- | --- | --- | --- |
-| `0` | 全通过 | `main` 末尾按 `report["status"]` 返回（`:518`） | 计划跑完，所有断言过 |
+| `0` | 全通过 | `main` 末尾按 `report["status"]` 返回（`labs/ch46-toolchain/ch46_runner.py:518`） | 计划跑完，所有断言过 |
 | `1` | 有用例失败 | 同上；`TaskError` / 断言失败 | 接口 401、字段为空、期望值不符 |
-| `2` | 计划或配置本身有问题 | `RunnerError` 被 `main` 捕获（`:505`） | 计划目录不存在、`environmentKey` 缺失、YAML 写坏 |
+| `2` | 计划或配置本身有问题 | `RunnerError` 被 `main` 捕获（`labs/ch46-toolchain/ch46_runner.py:505`） | 计划目录不存在、`environmentKey` 缺失、YAML 写坏 |
 
 `2` 单独留出来的意义：CI 里「配置错」要人改文件，「用例失败」要找开发，两者的值班对象不同。都返回 1 的话，流水线只能报「红了」，分不清该找谁。
 
@@ -326,16 +326,16 @@ cd E:\ailearning\shenle-ai-qa
 $env:PYTHONIOENCODING="utf-8"; .\.venv\Scripts\python.exe -c "from pathlib import Path; print(len(Path('notes/ch46-toolchain.md').read_text(encoding='utf-8').splitlines()))"
 ```
 
-本次的真实结果：
+跑一次的真实结果（耗时会浮动，下面是一次实测的快照）：
 
 ```text
 三段演示结束：目录能对上、优先级能证、失败能收场。
 23 passed in 3.22s
-引用总数 838，问题 0
+引用总数 904，问题 0
 421
 ```
 
-四条分别盯住：演示脚本能自证结论、lab 测试不回退、笔记里的 `文件:行号` 全部命中（越界或文件不存在都会报）、行数达标。第三条最容易漏——改了代码不更新行号，链接检查会立刻红。（上面那行的总数是全仓库 `notes/` 的合计，别章增减都会带动它；本章是否通过只看「问题 0」。）
+四条分别盯住：演示脚本能自证结论、lab 测试不回退、笔记里的 `文件:行号` 全部命中（越界或文件不存在都会报）、行数达标。第三条最容易漏——改了代码不更新行号，链接检查会立刻红。（上面那行的总数是全仓库 `notes/` 的合计，是本次跑到的快照；别章增减、本章增删引用都会带动它，本章是否通过只看「问题 0」。）
 
 ## 5. 常见坑
 
@@ -344,9 +344,9 @@ $env:PYTHONIOENCODING="utf-8"; .\.venv\Scripts\python.exe -c "from pathlib impor
 3. **`__pycache__` 会拖住改名**：改了源码名，旧 `.pyc` 里还是老名字，扫描会误报。先删缓存再校验。
 4. **交互式录制不能进 CI**：`web-record record` 要人点 SNAP，`device-record` 要真机。自动化只能覆盖 `send`、`check`、`plan` 这类非交互子命令。
 5. **失败任务的 `duration_ms` 是 0，不是真实耗时**：失败分支直接构造 `TaskResult(..., duration_ms=0, ...)`（`labs/ch46-toolchain/ch46_runner.py:364`）。拿报告做性能统计时要把 fail 的行剔掉，否则均值会被拉低。
-6. **动态函数返回的 key 和 META 对不上时是静默跳过**：`if key in produced` 才写池（`:431`），写错 key 不会报错，只会在下一条任务里变成「变量未绑定」。改函数时先对一遍 META 的 `outputs`。
-7. **同一秒跑两次会覆盖报告**：文件名用 `%Y%m%d-%H%M%S`（`:401`），秒级时间戳。连续重跑要么隔一秒，要么先把旧报告移走。
-8. **`--dry-run` 过了不等于接口通**：它只渲染请求（`:443`），不建连接。发布前必须至少真跑一次带网络的全链路。
+6. **动态函数返回的 key 和 META 对不上时是静默跳过**：`if key in produced` 才写池（`labs/ch46-toolchain/ch46_runner.py:431`），写错 key 不会报错，只会在下一条任务里变成「变量未绑定」。改函数时先对一遍 META 的 `outputs`。
+7. **同一秒跑两次会覆盖报告**：文件名用 `%Y%m%d-%H%M%S`（`labs/ch46-toolchain/ch46_runner.py:401`），秒级时间戳。连续重跑要么隔一秒，要么先把旧报告移走。
+8. **`--dry-run` 过了不等于接口通**：它只渲染请求（`labs/ch46-toolchain/ch46_runner.py:443`），不建连接。发布前必须至少真跑一次带网络的全链路。
 
 ## 6. 自测
 
@@ -367,10 +367,10 @@ $env:PYTHONIOENCODING="utf-8"; .\.venv\Scripts\python.exe -c "from pathlib impor
 3. 不够。usage 只证明「入口能进」。要再验三件事：`--version` 一致、关键子命令能完成一次真实动作（如 send 返回 200）、产物落盘可读。
 4. 因为 vendor 测试自带同名模块与外部依赖，混进主测试集会造成收集冲突和误报；排除后主仓库的测试仍然只覆盖自己写的代码，vendor 保持原样可追溯。
 5. 按 `case_id` 找（`find_case` 遍历目录读 YAML 比对，`labs/ch46-toolchain/ch46_runner.py:178`）。好处是重命名/移动文件不影响执行，编排只认业务 id；坑是两份文件写同一个 `case_id` 时后者不报错，只有排序在前的那份生效。
-6. 两个：动态函数执行完按 META `outputs` 的 `key→name` 写池（`:430`）；接口任务按 `output_datas[].value` 抽 `$.` 或渲染后写池（`:455`）。前者解决「造数据」，后者解决「传 token」。
-7. 不会。串行策略下 `break` 掉当前编排，并且外层也停（`:369`、`:385`）。因为后一条任务通常依赖前一条的产物，继续跑只会把第一个真错误埋在一堆假失败下面。
+6. 两个：动态函数执行完按 META `outputs` 的 `key→name` 写池（`labs/ch46-toolchain/ch46_runner.py:430`）；接口任务按 `output_datas[].value` 抽 `$.` 或渲染后写池（`labs/ch46-toolchain/ch46_runner.py:455`）。前者解决「造数据」，后者解决「传 token」。
+7. 不会。串行策略下 `break` 掉当前编排，并且外层也停（`labs/ch46-toolchain/ch46_runner.py:369`、`labs/ch46-toolchain/ch46_runner.py:385`）。因为后一条任务通常依赖前一条的产物，继续跑只会把第一个真错误埋在一堆假失败下面。
 8. `1` 是用例失败——测试对象有问题，找开发；`2` 是计划/配置错误——目录不存在、`environmentKey` 缺失、YAML 写坏，找写计划的人。CI 里分开才能自动路由给不同的值班对象。
-9. 验变量解析和 URL 渲染，不联网、不写报告（`:443`）。不验接口连通性、状态码、业务字段，所以 dry-run 绿了只能说明「计划能读、模板能渲染」。
+9. 验变量解析和 URL 渲染，不联网、不写报告（`labs/ch46-toolchain/ch46_runner.py:443`）。不验接口连通性、状态码、业务字段，所以 dry-run 绿了只能说明「计划能读、模板能渲染」。
 
 ## 学生常问
 

@@ -144,7 +144,7 @@ if not found:
 `for ... else` 把这三处压成一处：`else` 绑定的是「循环有没有被 `break` 打断」，不是「循环有没有跑完」。四个场景实测（`labs/ch02-control-flow/ch02_extras.py:42` 的 `probe_else`）：
 
 ```text
-场景 | break | else 执行 | 循环体走了几个
+场景 | break | else 执行 | 循环跑了几轮
 自然跑完 | False | True | 3
 第 2 个元素 break | True | False | 2
 每个元素 continue | False | True | 3
@@ -453,7 +453,7 @@ A：`continue` 是「这一轮到此为止，下一轮继续」；`break` 是「
 
 **Q：`for...else` 里的 `else` 能写 `return` 吗？会不会和函数返回值打架？**
 
-A：能写，`is_prime` 就是这么用的（`labs/ch02-control-flow/flow.py:80` 的 `else` 分支里 `return True`），循环外面再 `return False`。`else` 只是普通语句块，`return` 会结束整个函数，不会「跳出 else 再回来」。要注意：`else` 里一旦 `return`，循环后面的代码就不执行了；如果后面还有收尾逻辑，得挪到 `return` 之前。
+A：能写，`is_prime` 就是这么用的（`labs/ch02-control-flow/flow.py:81` 的 `return True` 就在 `else` 分支里），循环外面再 `return False`。`else` 只是普通语句块，`return` 会结束整个函数，不会「跳出 else 再回来」。要注意：`else` 里一旦 `return`，循环后面的代码就不执行了；如果后面还有收尾逻辑，得挪到 `return` 之前。
 
 **Q：嵌套循环用标志位，标志位应该放在哪一层？**
 

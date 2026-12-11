@@ -374,9 +374,8 @@ Markdown 给人（PR 评论、群里贴一行结论）；JUnit 给 CI 的测试�
 
 - **p95 用 `math.ceil` 而不是 `int`**（`labs/_shared/platform_kit/report.py:53`）。`int(2 * 0.95) - 1 = 0`，两个样本会取到最小值；写成 `math.ceil` 才取到第 2 个，代价是 n=20 时 `p95_ms` 取第 19 个（19，而不是最大值 20）。样本越少，这一舍一入对 warn 的影响越大——`p95_ms <= 2000` 在 n=2 时几乎不会触发。
 - **docstring 与字段表不一致**：`Outcome` 的注释提到 evidence（`labs/_shared/platform_kit/report.py:24`），字段里却没有；`steps` 存了每一步明细（`labs/_shared/platform_kit/report.py:32`），但 `to_markdown`、`to_junit`、`to_html` 一个都没读它，`save_result` 也只是原样落库（`labs/_shared/platform_kit/executor.py:422-443`）。想从报告里看「哪一步挂了」，得自己遍历 `steps`。
-- **JUnit 的 `classname` 填的是计划名**（`labs/_shared/platform_kit/report.py:98`）。这是为了满足 schema 必填字段，代价是 CI 会把整份计划渲染成同一个类下的 N 个方法，按类聚合时看不出「哪组用例更差」。要分组就得让 `classname` 带上模块名，那已经超出「计划级报告」的定位。
+- **JUnit 这一侧的属性全是「够用就好」**：`classname` 填的是计划名而不是用例类名（`labs/_shared/platform_kit/report.py:98`），所以 CI 会把整份计划渲染成同一个类下的 N 个方法，按类聚合看不出「哪组更差」；`testsuite` 的四个属性只有 `tests`/`failures`/`errors`/`time`（`labs/_shared/platform_kit/report.py:108`），没有「跳过数」的位置——将来给 `Outcome` 加 skipped，也得先决定写成 `<skipped/>` 还是不报，不报就是现在这样：CI 上「跳过」彻底不可见。
 - **`load_outcomes` 按 `rowid` 排序**（`labs/_shared/platform_kit/report.py:248`）。拿回来的是插入顺序，不是计划里的用例顺序；`rowid` 甚至可能因为 vacuum 或重建而变。要按计划顺序展示，排序责任在调用方。
-- **JUnit 的 schema 只认 `tests`/`failures`/`errors`/`time`**，没有「跳过数」的位置（`labs/_shared/platform_kit/report.py:108`）。所以哪怕将来给 `Outcome` 加了 skipped，这个生成器也得先决定把它写成 `<skipped/>`（JUnit 有这一元素）还是干脆不报——不报就是现在这样，CI 上「跳过」彻底不可见。
 
 ## 10. 学生常问
 

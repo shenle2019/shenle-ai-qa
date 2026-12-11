@@ -44,7 +44,7 @@ def probe_else(
     stop_at: int | None = None,
     skip_all: bool = False,
 ) -> tuple[bool, bool, int]:
-    """跑一次 for...else，返回 (是否 break, else 是否执行, 循环体走了几个元素)。"""
+    """跑一次 for...else，返回 (是否 break, else 是否执行, 循环跑了几轮)。"""
     broke = False
     walked = 0
     for value in values:
@@ -68,7 +68,7 @@ def else_table() -> None:
         ("空循环", [], None, False),
         ("最后一个元素 break", [1, 2, 3], 3, False),
     ]
-    print("场景 | break | else 执行 | 循环体走了几个")
+    print("场景 | break | else 执行 | 循环跑了几轮")
     for label, values, stop_at, skip_all in cases:
         broke, ran, walked = probe_else(values, stop_at, skip_all)
         print(f"{label} | {broke} | {ran} | {walked}")

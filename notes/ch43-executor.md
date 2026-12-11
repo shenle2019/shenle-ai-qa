@@ -7,7 +7,7 @@
 平台左侧栏的「接口自动化 · 单接口 / 场景执行」就是这一章的能力。
 
 - **它负责**：一条用例从「读配置」到「出断言结果」的全部动作：渲染变量、发请求、断言、抽值回写。
-- **它不负责**：不排队、不管重试策略、不生成报告——这三件事分别归 ch44 与 ch45。
+- **它不负责**：不排队、不做计划级重试编排、不生成报告——排队与 worker 归 ch44，报告归 ch45；单步内部的网络层重试是本章自己的事（见 §3 的 `retry` 一条）。
 - **在平台上看到的**：平台里点某条接口的「调试」，背后就是本章的 `Executor.run_case`；返回的那份 `CaseResult` 会原样进执行记录。
 - **它不读环境变量**：`${VAR}` 在更早的配置层就被 `config.expand` 换掉了（`labs/_shared/platform_kit/config.py:77-103`）；执行器只认 `{{var}}` 和调用方传进来的 `Context`。
 
@@ -237,7 +237,7 @@ def save_result(store, execution_id: str, result: CaseResult) -> str
 
 ## 6. Skill 封装
 
-技能名 `shenle-platform-kit`，frontmatter 的 description 里必须出现「用例 / 关键字 / 断言 / 重试 / 落库」五个词，否则写用例时它不会被触发。
+技能名 `shenle-platform-kit`，`SKILL.md` 的 description 走的是「造平台六模块」的叙事（`store/config/assets/executor/plans/report`），并没有逐条列本章关键字；所以触发语得在正文里补，别指望 description 自动命中「断言失败」「变量未绑定」这类词。
 
 **本章对应的片段：**
 
