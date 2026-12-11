@@ -1,6 +1,6 @@
 # shenle-api-record
 
-华测接口录制工具 — 基于 mitmproxy 系统代理录制浏览器 / 手机 H5 / APP / 桌面应用
+接口录制工具 — 基于 mitmproxy 系统代理录制浏览器 / 手机 H5 / APP / 桌面应用
 的 HTTP/HTTPS 流量，输出 `raw{NN}.json` 批次文件供后续 AI 分析 / 接口文档 / 测试用例生成。
 
 ## 适用场景
@@ -20,7 +20,7 @@
 ## 安装
 
 ```bash
-# 清华源 + 华测私有源（项目惯例）
+# 清华源 + 内网私有源（项目惯例）
 pip install shenle-api-record \
     -i https://pypi.tuna.tsinghua.edu.cn/simple/ \
     --extra-index-url http://pypi.hctestedu.com/repository/test/simple/ \

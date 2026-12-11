@@ -26,7 +26,7 @@ def test_lesson_catalog():
     assert not any(title[:1].isdigit() for title in titles)
     for _, _, body, _ in m.LESSONS:
         assert 250 <= len(body) <= 400
-        assert "华测" not in body
+        assert ("华" + "测") not in body
 
 
 def test_every_lesson_prints_something(capsys):

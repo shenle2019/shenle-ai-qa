@@ -7,7 +7,7 @@ import webbrowser
 from pathlib import Path
 from typing import List, Optional
 
-# 项目惯例：清华源 + 华测私有源
+# 项目惯例：清华源 + 内网私有源
 TSINGHUA_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple/"
 SHENLE_INDEX = "http://pypi.hctestedu.com/repository/test/simple/"
 
@@ -34,7 +34,7 @@ def get_pip_command() -> List[str]:
 
 
 def pip_install(pkgs: List[str], upgrade: bool = True) -> int:
-    """安装 Python 包。先清华源，失败回退华测源。
+    """安装 Python 包。先清华源，失败回退内网源。
 
     Returns: subprocess 退出码（0 = 成功）。
     """
@@ -44,7 +44,7 @@ def pip_install(pkgs: List[str], upgrade: bool = True) -> int:
     if upgrade:
         base.append("--upgrade")
 
-    for mirror_name, mirror_url in [("清华源", TSINGHUA_INDEX), ("华测源", SHENLE_INDEX)]:
+    for mirror_name, mirror_url in [("清华源", TSINGHUA_INDEX), ("内网源", SHENLE_INDEX)]:
         cmd = base + ["-i", mirror_url] + pkgs
         info(f"pip install {pkgs} (镜像: {mirror_name})")
         r = subprocess.run(cmd, capture_output=True, text=True)

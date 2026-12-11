@@ -11,7 +11,7 @@ raw 文件可能很大（一次录制常常几百 KB ~ 几 MB），里面 cookie
 
 # Shenle API Record
 
-华测接口录制工具 — 基于 mitmproxy 系统代理录制浏览器 / 手机 H5 / APP / 桌面应用的 HTTP/HTTPS 流量，输出 `raw{NN}.json` 批次文件。
+接口录制工具 — 基于 mitmproxy 系统代理录制浏览器 / 手机 H5 / APP / 桌面应用的 HTTP/HTTPS 流量，输出 `raw{NN}.json` 批次文件。
 
 ## 使用场景
 
