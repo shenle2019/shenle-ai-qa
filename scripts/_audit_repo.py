@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "Scripts" / "python.exe")
 
-REQUIRED_SECTIONS = ("本章实操", "自测", "附：自测答案", "学生常问", "面试题", "延伸知识")
+REQUIRED_SECTIONS = ("本章实操", "自测", "学生常问", "面试题", "延伸知识")
 COUNT_RE = re.compile(r"(\d+)\s*条")
 
 

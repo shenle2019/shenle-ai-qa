@@ -160,3 +160,31 @@ A：远程引用要处理网络、鉴权、缓存与失败重试，教学版没�
 - `assets.py:300-326` 的 `load_endpoints()` 对缺字段全部给默认值（`params` 空表、`responses` 空字典），所以旧版本写入的 `spec_json` 仍能读出来；`assets.py:167-174` 又允许 `responses` 的值是裸字符串，手写 spec 与机器生成的 spec 都能进 `Endpoint.responses`。
 - 多项目共用一份 spec 时给 `parse_openapi` 传 `prefix`（例如 `"p2:"`），key 变成 `p2:GET /orders`，既避免与别的项目撞 key，也顺带避开 `ep-<fingerprint>` 主键冲突（`assets.py:135`、`assets.py:179`）。
 - 实跑输出里 `校验问题: []` 不代表资产完美：`_smoke_e2e.py:24-42` 的 spec 没有 `info.version` 之外的元数据，`LIMITS` 也不会去校验 schema 语义，能过的只是本章这六条规则。
+
+## 10. 学生常问
+
+**Q：OpenAPI 导入一定要校验吗？不能直接信文档？**
+A：不能。真实项目里最常见的三种脏数据：路径不带 `/` 前缀、`parameters` 里 `in` 写成 `query`/`queries` 混用、`responses` 缺 `200`。`validate()` 的六条规则（`assets.py` 里 `Issue` 的 code）就是为了在导入时就地把它们拦下来。
+
+**Q：为什么要区分 blocking 和 warning？**
+A：blocking 是「导进来也跑不了」（缺 method、缺 path、路径重复）；warning 是「能跑但不规范」（缺 description、缺 tags）。只报错会让人关掉校验，只警告会让人无视校验。
+
+**Q：资产变更后，已生成的用例怎么办？**
+A：用 `diff()` 比两版端点，按 `method + path` 对齐，分出 added / removed / changed 三类；removed 的端点要把对应用例标成失效，而不是删掉——删了就丢了历史。
+
+## 11. 面试题
+
+**Q1：接口资产和「接口文档」有什么区别？**
+A：文档给人看，资产给机器用。资产必须能直接生成请求：method、path、参数位置、示例值、期望状态码，少一样就得多一次人工补全。
+
+**Q2：`$ref` 怎么处理？**
+A：只解本地 `#/components/...` 的引用，且限深度（防循环引用）。外部 URL 引用一律不跟——导入过程不该发网络请求。
+
+**Q3：导入 1000 个端点，性能瓶颈在哪？**
+A：在重复检测，不在解析。用 `(method, path)` 建索引做 O(1) 判重，别用列表 `in`。
+
+**Q4：为什么导入要留「来源」字段？**
+A：出了问题要能回答「这条端点是谁导进来的、哪一版文档」。没有来源，就只能全量重导，一重导就把人工改过的字段冲掉。
+
+**Q5：一致性校验做到什么程度算够？**
+A：够用的标准是：同一个文档导两次，结果完全一致（幂等）；不同版本的同一端点，diff 能指出改了哪几个参数。
