@@ -46,8 +46,8 @@
 # 2) 单章测试数（填进 index 表格用）
 .\.venv\Scripts\python.exe -m pytest labs\ch57-cli-toolchain -q --collect-only | Select-Object -Last 3
 
-# 3) 站点构建（不通过就是没做完）
-cd site; npm run build; cd ..
+# 3) 站点构建（不通过就是没做完；首次或 node_modules 被清后先装依赖）
+cd site; npm ci; npm run build; cd ..
 
 # 4) 死链与页面完整性
 .\.venv\Scripts\python.exe scripts\_check_pages.py
