@@ -79,7 +79,7 @@ pairs = [(a, b) for a in "ab" for b in [1, 2]]    # 双层
 
 ### 3.1 双层推导式：外层循环决定「分块」，不是结果里的位置
 
-`[(a, b) for a in "ab" for b in [1, 2]]` 的书写顺序和嵌套 `for` 一致，读的时候从右往左展开：外层 `a` 先定，内层 `b` 把每个 `a` 走一遍。实测（`python -c` 原样输出）：
+`[(a, b) for a in "ab" for b in [1, 2]]` 的书写顺序和嵌套 `for` 同序：左边是外层、右边是内层；外层每走一步，内层整轮跑完。实测（`python -c` 原样输出）：
 
 ```text
 [(a, b) for a in "ab" for b in [1, 2]]
@@ -264,7 +264,7 @@ TypeError: 'NoneType' object is not iterable
 | `d["missing"]` 的日志只有 `'missing'` | 看不出是 `KeyError`，误判成普通字符串 | `KeyError.__str__` 返回键的 `repr` | 用 `repr(e)` 或 `e.args[0]` |
 | `get("items", [])` 没兜住 `null` | `TypeError: 'NoneType' object is not iterable` | 默认值只在键缺失时生效 | 构造 `{"items": None}` 跑一遍 |
 
-七条分两类：前三条是「共享引用」，赋值和 `copy()` 都不会帮你断开；后四条是「哈希与顺序」，由 `set` / `dict` 的规则决定。查法也有共同套路——别读代码猜，构造一行最小输入，把 `is`、`hash()`、`len(set(...))` 打出来。
+七条分三类：第 2、3 条是「共享引用」，赋值和 `copy()` 都不会帮你断开；第 1、4、5 条是「哈希与顺序」，由 `set` / `dict` 的规则决定；第 6、7 条是「异常与默认值」，报错信息和兜底语义各有一个反直觉点。查法也有共同套路——别读代码猜，构造一行最小输入，把 `is`、`hash()`、`len(set(...))` 打出来。
 
 ## 9. 本章实操
 
@@ -338,13 +338,16 @@ set 收集合 -> TypeError: unhashable type: 'set'
 
 改一处再跑，比读十遍解释有用：
 
-- 用 `$env:PYTHONHASHSEED="7"` 跑同一个脚本，第 1 组最后一行会从 `False` 变成 `True`——不是代码改对了，是哈希种子刚好让 `set` 的顺序等于插入序；
+- 用 `$env:PYTHONHASHSEED="7"` 跑同一个脚本，第 1 组的 `set 与插入序一致` 会从 `False` 变成 `True`——不是代码改对了，是哈希种子刚好让 `set` 的顺序等于插入序；
 - 第 2 组脚本里自带对照：`fixed` 用推导式建行，两行 `is` 就是 `False`，改的是同一个下标，结果只影响一行。
 
 本章测试同步跑一遍：
 
+```powershell
+.\.venv\Scripts\python.exe -m pytest labs\ch03-collections -q
+```
+
 ```text
-$ .\.venv\Scripts\python.exe -m pytest labs\ch03-collections -q
 12 passed in 0.10s
 ```
 
