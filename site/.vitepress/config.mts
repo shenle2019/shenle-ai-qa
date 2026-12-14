@@ -50,6 +50,7 @@ export default defineConfig({
       { text: '实操记录', link: '/labs/' },
       { text: '在线运行', link: '/labs/playground' },
     { text: 'Skills 库', link: '/skills/' },
+      { text: 'MySQL 45 讲', link: '/mysql/' },
       { text: '平台验收', link: '/platform/' },
       { text: 'GitHub', link: 'https://github.com/shenle2019/shenle-ai-qa' }
     ],
@@ -268,6 +269,57 @@ export default defineConfig({
             { text: '接口自动化面试题（带答案）', link: '/kb/interview-api' },
             { text: '内容更新规则', link: '/kb/rules' },
             { text: '知识库索引', link: '/kb/' }
+          ]
+        },
+        {
+        text: '第七阶段 · AI 应用与 Agent 专项测试',
+        items: [
+        { text: '47 AI 应用功能测试：把 Prompt 当接口', link: '/chapters/ch47' },
+        { text: '48 AI 性能：TTFT、TPOT 与并发', link: '/chapters/ch48' },
+        { text: '49 Prompt 专项与回归', link: '/chapters/ch49' },
+        { text: '50 RAG：检索层与生成层', link: '/chapters/ch50' },
+        { text: '51 安全与合规：注入、泄露、越权', link: '/chapters/ch51' },
+        { text: '52 MCP 工具调用测试', link: '/chapters/ch52' },
+        { text: '53 Agent：规划、循环、记忆与不可逆', link: '/chapters/ch53' },
+        { text: '54 大模型评估、部署与选型', link: '/chapters/ch54' },
+        ]
+        },
+        {
+        text: '第八阶段 · AI 协作模式与质量工程',
+        items: [
+        { text: '55 从「手工作坊」到「AI 工厂」：价值、场景与工具边界', link: '/chapters/ch55' },
+        { text: '56 工具三角：IDE、命令行与 Agent 的分工', link: '/chapters/ch56' },
+        { text: '57 命令行工具链：终端基础与 CLI 实操', link: '/chapters/ch57' },
+        { text: '58 能力包工程：从 Skill 结构到文档流水线', link: '/chapters/ch58' },
+        { text: '59 AI 生成测试用例：从一段需求到可签字的用例', link: '/chapters/ch59' },
+        { text: '60 提示词工程：把要求说清楚到模型不会误解', link: '/chapters/ch60' },
+        { text: '61 Task Spec：把一次任务写成可验收的说明书', link: '/chapters/ch61' },
+        { text: '62 规则文件与 GRR：让 AI 每次都按同一套标准交付', link: '/chapters/ch62' },
+        { text: '63 三层审核门禁与多 Agent 交接边界', link: '/chapters/ch63' },
+        { text: '64 上下文管理与 AI 测试工程化', link: '/chapters/ch64' },
+        ]
+        }
+      ],
+      '/mysql/': [
+        {
+          text: 'MySQL 实战 45 讲',
+          items: [
+            { text: '索引与导览', link: '/mysql/' },
+            { text: '01 一条 SQL 的旅程与日志', link: '/mysql/my01' },
+            { text: '02 事务与隔离', link: '/mysql/my02' },
+            { text: '03 索引与 B+ 树', link: '/mysql/my03' },
+            { text: '04 锁与并发', link: '/mysql/my04' },
+            { text: '05 SQL 优化与执行计划', link: '/mysql/my05' },
+            { text: '06 复制、高可用与运维', link: '/mysql/my06' },
+            { text: '07 引擎、临时表与边界', link: '/mysql/my07' },
+          ]
+        },
+        {
+          text: '延伸阅读',
+          items: [
+            { text: '测试全栈知识库', link: '/chapters/' },
+            { text: '实操记录', link: '/labs/' },
+            { text: 'Skills 库（可预览下载）', link: '/skills/' },
           ]
         }
       ],
