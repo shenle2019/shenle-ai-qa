@@ -133,3 +133,29 @@ def to_summary_json(summary: dict, thresholds: dict, scenario_name: str = "") ->
         "thresholds": thresholds,
         "gate": verdict,
     }
+
+
+def parse_locust_stats_csv(path) -> list[dict]:
+    """解析 `locust --csv` 生成的 _stats.csv（逐接口行，跳过 Aggregated）。"""
+    import csv
+    from pathlib import Path
+
+    with Path(path).open(encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        rows = []
+        for raw in reader:
+            if raw.get("Type") == "Aggregated" or not raw.get("Name"):
+                continue
+            rows.append(
+                {
+                    "name": raw["Name"],
+                    "requests": int(float(raw["Request Count"])),
+                    "failures": int(float(raw["Failure Count"])),
+                    "p50_ms": float(raw["50%"]),
+                    "p95_ms": float(raw["95%"]),
+                    "p99_ms": float(raw["99%"]),
+                    "rps": float(raw["Requests/s"]),
+                    "elapsed_s": 0.0,
+                }
+            )
+    return rows

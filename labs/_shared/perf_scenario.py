@@ -148,13 +148,10 @@ def shape_stages(scenario: dict) -> list[tuple[float, int, int]]:
     parts = 4
     stage_dur = duration / parts
     stages: list[tuple[float, int, int]] = []
-    base = max(1, users // parts)
     prev = 0
     for i in range(parts):
-        level = base if i < parts - 1 else users
-        if i == parts - 1:
-            level = users
-        level = min(users, max(level, prev + 1 if prev < users else users))
+        level = users if i == parts - 1 else max(1, round(users * (i + 1) / parts))
+        level = min(users, max(level, prev))
         stages.append((stage_dur, level, spawn))
         prev = level
     return stages
