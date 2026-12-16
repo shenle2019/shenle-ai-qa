@@ -1,0 +1,21 @@
+# perf-lab 参数唯一事实来源：改参数只改这里，Locustfile / 执行报告都从它派生
+name: mini-shop
+users: 10
+spawn_rate: 2
+duration_s: 10
+shape: step            # constant | step | spike
+think_time: [0.2, 0.8]
+
+accounts:
+  - { username: alice, password: pw-alice }
+  - { username: bob, password: pw-bob }
+  - { username: carol, password: pw-carol }
+
+thresholds:
+  p95_ms: 300
+  error_rate: 0.05
+
+endpoints:
+  - { name: products, method: GET, path: /api/products }
+  - { name: create_order, method: POST, path: /api/orders }
+  - { name: order_detail, method: GET, path: /api/orders/1 }
