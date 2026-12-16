@@ -20,7 +20,7 @@ title: shenle-test-plan-generator 单跑记录
 ## 真实输出
 
 ```text
-该技能由 Agent 按 SKILL.md 驱动，无独立命令；文档自检 -> SKILL.md: 473 行 / 6 个二级标题
+该技能由 Agent 按 SKILL.md 驱动，无独立命令；文档自检 -> SKILL.md: 171 行 / 8 个二级标题
 ```
 
 ## 判读

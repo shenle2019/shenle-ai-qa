@@ -20,7 +20,7 @@ title: shenle-dynamic-function-generator 单跑记录
 ## 真实输出
 
 ```text
-该技能由 Agent 按 SKILL.md 驱动，无独立命令；文档自检 -> SKILL.md: 634 行 / 11 个二级标题
+该技能由 Agent 按 SKILL.md 驱动，无独立命令；文档自检 -> SKILL.md: 293 行 / 13 个二级标题
 ```
 
 ## 判读

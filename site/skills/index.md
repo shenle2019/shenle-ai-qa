@@ -4,7 +4,7 @@ title: Skills 库
 
 # Skills 库
 
-平台在用的 22 个技能，全部可直接读全文、也可下载原始文件（zip 内含 `SKILL.md` 与 references）。
+平台在用的 26 个技能，全部可直接读全文、也可下载原始文件（zip 内含 `SKILL.md` 与 references）。
 
 | 技能 | 一句话说明 | 正文 | references | 打开 |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,10 @@ title: Skills 库
 | `shenle-api-record` | 需要抓取接口请求并沉淀成可执行的接口资产或用例时时使用。支持 api-record, 抓包, 代理, 证书, 请求模板… | 118 行 | 1 | [预览](/skills/shenle-api-record) · [下载 zip](/skills/shenle-api-record.zip) |
 | `shenle-device-record` | Use when the user wants to record UI from a real Android de… | 125 行 | 2 | [预览](/skills/shenle-device-record) · [下载 zip](/skills/shenle-device-record.zip) |
 | `shenle-dynamic-function-generator` | 需要为测试平台动态生成可复用函数（数据处理、断言、适配器）时时使用。支持 generator, 动态函数, 代码生成,… | 293 行 | 2 | [预览](/skills/shenle-dynamic-function-generator) · [下载 zip](/skills/shenle-dynamic-function-generator.zip) |
+| `shenle-locust-perf` | 性能压测编排：先校验 scenario.yaml，再生成 locustfile.py，10 秒 smoke 后按形状放… | 94 行 | 1 | [预览](/skills/shenle-locust-perf) · [下载 zip](/skills/shenle-locust-perf.zip) |
+| `shenle-locust-report` | 解析 Locust stats CSV 生成 summary.json（totals/per_endpoint/gat… | 82 行 | 1 | [预览](/skills/shenle-locust-report) · [下载 zip](/skills/shenle-locust-report.zip) |
+| `shenle-locust-scenario` | 校验并解释性能压测场景（scenario.yaml），把 users/spawn_rate/duration_s/sh… | 84 行 | 1 | [预览](/skills/shenle-locust-scenario) · [下载 zip](/skills/shenle-locust-scenario.zip) |
+| `shenle-locust-script` | 把 scenario.yaml 生成可执行的 locustfile.py 并做静态校验（compile+6 条约定 m… | 82 行 | 1 | [预览](/skills/shenle-locust-script) · [下载 zip](/skills/shenle-locust-script.zip) |
 | `shenle-mitmproxy-record` | 使用场景：用 mitmproxy 代理录制 HTTP/HTTPS 流量，产出可归档的请求清单（.json）与接口资产，… | 253 行 | 0 | [预览](/skills/shenle-mitmproxy-record) · [下载 zip](/skills/shenle-mitmproxy-record.zip) |
 | `shenle-platform-kit` | 用一套纯标准库的参考实现造 AI 测试平台：配置分层与脱敏、OpenAPI 资产校验、用例执行器、异步计划队列、报告与… | 101 行 | 1 | [预览](/skills/shenle-platform-kit) · [下载 zip](/skills/shenle-platform-kit.zip) |
 | `shenle-report-generate-html` | 使用场景：跑完 shenle-ai-test-runner 之后，要把 allure-results 的 JSON 渲… | 188 行 | 1 | [预览](/skills/shenle-report-generate-html) · [下载 zip](/skills/shenle-report-generate-html.zip) |

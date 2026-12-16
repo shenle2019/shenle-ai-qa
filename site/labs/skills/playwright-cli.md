@@ -20,7 +20,7 @@ title: playwright-cli 单跑记录
 ## 真实输出
 
 ```text
-该技能由 Agent 按 SKILL.md 驱动，无独立命令；文档自检 -> SKILL.md: 405 行 / 14 个二级标题
+该技能由 Agent 按 SKILL.md 驱动，无独立命令；文档自检 -> SKILL.md: 302 行 / 17 个二级标题
 ```
 
 ## 判读
