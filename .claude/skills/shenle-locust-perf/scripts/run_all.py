@@ -22,8 +22,8 @@ def _run(cmd: list[str]) -> tuple[int, str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenario", default=str(ROOT / "perf-lab" / "scenario.yaml"))
-    parser.add_argument("--users", type=int, default=2)
-    parser.add_argument("--duration", type=float, default=10)
+    parser.add_argument("--users", type=int, default=None)
+    parser.add_argument("--duration", type=float, default=None)
     parser.add_argument("--out", default=str(ROOT / "perf-lab" / "out"))
     args = parser.parse_args(argv)
 
@@ -47,21 +47,20 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "stage": "generate", "out": out}, ensure_ascii=False))
         return 2
 
-    # 3. 执行（run_demo 内含：起 mini_shop、smoke 形状、真跑 locust、汇总）
-    code, out = _run(
-        [
-            py,
-            str(ROOT / "labs/perf-04-run/run_demo.py"),
-            "--scenario",
-            str(scenario),
-            "--out-dir",
-            str(out_dir),
-            "--users",
-            str(args.users),
-            "--duration",
-            str(args.duration),
-        ]
-    )
+    # 3. 执行（run_demo 内含：起 mini_shop、10s smoke、按场景形状正式压测、汇总）
+    cmd = [
+        py,
+        str(ROOT / "labs/perf-04-run/run_demo.py"),
+        "--scenario",
+        str(scenario),
+        "--out-dir",
+        str(out_dir),
+    ]
+    if args.users:
+        cmd += ["--users", str(args.users)]
+    if args.duration:
+        cmd += ["--duration", str(args.duration)]
+    code, out = _run(cmd)
     tail = out.splitlines()[-8:]
     print("[3/4] run_demo:")
     print("\n".join(tail))

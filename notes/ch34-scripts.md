@@ -426,3 +426,7 @@ A：一次登录、复用 token（或 cookie），token 过期前刷新；不要
 - 思考时间可以按分布取（正态/指数），比固定值更接近真人；`think_s` 目前是常量（`labs/ch34-scripts/script_runner.py:26`），sleep 固定在请求之后（`labs/ch34-scripts/script_runner.py:38-39`），要做指数分布得自己在 `call` 外面包一层，顺手把 sleep 挪到两次请求之间。
 - 数据隔离：压测账号统一 `qa_` 前缀、商品统一 `SKU-QA-` 前缀，跑完按前缀清理；`for_user` 的取模（`labs/ch34-scripts/script_runner.py:57-59`）只解决「稳定拿同一行」，唯一性还得靠键本身带用户维度。
 - 请求占比会随大促变化，脚本的权重应当从配置中心读，而不是硬编码；`load_script` 现在只从 yaml 读 `weight` 与 `think_s`（`labs/ch34-scripts/script_runner.py:110-113`），换成远程配置时保持字段名不变，运行器一行都不用改。
+
+---
+
+> 性能压测实验室（Locust 实战）：[/perf-lab/](/perf-lab/)

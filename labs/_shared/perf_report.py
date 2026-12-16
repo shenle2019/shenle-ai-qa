@@ -144,7 +144,9 @@ def parse_locust_stats_csv(path) -> list[dict]:
         reader = csv.DictReader(fh)
         rows = []
         for raw in reader:
-            if raw.get("Type") == "Aggregated" or not raw.get("Name"):
+            if raw.get("Type") == "Aggregated" or raw.get("Name") == "Aggregated":
+                continue
+            if not raw.get("Name") or not raw.get("Type"):
                 continue
             rows.append(
                 {

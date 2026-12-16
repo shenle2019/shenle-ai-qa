@@ -51,6 +51,7 @@ export default defineConfig({
       { text: '在线运行', link: '/labs/playground' },
     { text: 'Skills 库', link: '/skills/' },
       { text: 'MySQL 45 讲', link: '/mysql/' },
+      { text: '性能压测实验室', link: '/perf-lab/' },
       { text: '平台验收', link: '/platform/' },
       { text: 'GitHub', link: 'https://github.com/shenle2019/shenle-ai-qa' }
     ],
@@ -298,6 +299,31 @@ export default defineConfig({
         { text: '63 三层审核门禁与多 Agent 交接边界', link: '/chapters/ch63' },
         { text: '64 上下文管理与 AI 测试工程化', link: '/chapters/ch64' },
         ]
+        }
+      ],
+      '/perf-lab/': [
+        {
+          text: '性能压测实验室',
+          items: [
+            { text: '索引与导览', link: '/perf-lab/' },
+            { text: '01 标准 Prompt 契约', link: '/perf-lab/ch01' },
+            { text: '02 scenario.yaml', link: '/perf-lab/ch02' },
+            { text: '03 Locustfile 结构', link: '/perf-lab/ch03' },
+            { text: '04 生成、校验与 smoke', link: '/perf-lab/ch04' },
+            { text: '05 执行与汇总', link: '/perf-lab/ch05' },
+            { text: '06 瓶颈归因与 AI 边界', link: '/perf-lab/ch06' },
+            { text: '07 大模型性能', link: '/perf-lab/ch07' },
+            { text: '08 平台化', link: '/perf-lab/ch08' },
+            { text: '执行报告', link: '/perf-lab/report' },
+            { text: 'Prompt 预览', link: '/perf-lab/prompts' },
+          ]
+        },
+        {
+          text: '延伸阅读',
+          items: [
+            { text: '性能测试（ch32-ch39）', link: '/chapters/ch32' },
+            { text: '实操总览', link: '/labs/' },
+          ]
         }
       ],
       '/mysql/': [

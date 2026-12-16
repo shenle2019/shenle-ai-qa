@@ -414,3 +414,7 @@ A：先信线上监控的「趋势」，再查压测的「口径」。常见原�
 - `LoadGen.run` 用 daemon 线程收集样本，最后 `join(timeout=duration_s + 30)`（`labs/_shared/perf.py:133-138`）。target 卡死时进程不会永远挂着；代价是超时后样本会缺一段，所以窗口要按 `stats.window_s` 算，不能按 `duration_s` 算。
 - `percentile` 用线性插值（`labs/_shared/perf.py:25-37`），样本少时 P95 会被相邻两个样本拉平。样本数不到 100 的档位，别拿 P95 下结论，先把时长加长。
 - `little_law(concurrency, avg_rt_s)`（`labs/_shared/perf.py:40-44`）只对稳态成立：`TPS = 并发 / 平均 RT`，注意第二个参数是**秒**，不是毫秒。压测刚开始、刚加档的一两秒是瞬态，用它反推瞬时 TPS 会偏。
+
+---
+
+> 性能压测实验室（Locust 实战）：[/perf-lab/](/perf-lab/)

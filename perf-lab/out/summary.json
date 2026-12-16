@@ -1,0 +1,61 @@
+{
+  "name": "mini-shop",
+  "generated_at": "2026-12-16T18:23:42+08:00",
+  "totals": {
+    "requests": 66,
+    "failures": 0,
+    "error_rate": 0.0,
+    "p95_ms": 13.0,
+    "rps": 6.619
+  },
+  "per_endpoint": [
+    {
+      "name": "create_order",
+      "requests": 15,
+      "failures": 0,
+      "p50_ms": 3.0,
+      "p95_ms": 6.0,
+      "p99_ms": 6.0,
+      "rps": 1.504421401436622,
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "login",
+      "requests": 10,
+      "failures": 0,
+      "p50_ms": 3.0,
+      "p95_ms": 13.0,
+      "p99_ms": 13.0,
+      "rps": 1.0029476009577478,
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "order_detail",
+      "requests": 23,
+      "failures": 0,
+      "p50_ms": 3.0,
+      "p95_ms": 5.0,
+      "p99_ms": 5.0,
+      "rps": 2.30677948220282,
+      "elapsed_s": 0.0
+    },
+    {
+      "name": "products",
+      "requests": 18,
+      "failures": 0,
+      "p50_ms": 3.0,
+      "p95_ms": 6.0,
+      "p99_ms": 6.0,
+      "rps": 1.8053056817239463,
+      "elapsed_s": 0.0
+    }
+  ],
+  "thresholds": {
+    "p95_ms": 300,
+    "error_rate": 0.05
+  },
+  "gate": {
+    "ok": true,
+    "failures": []
+  }
+}

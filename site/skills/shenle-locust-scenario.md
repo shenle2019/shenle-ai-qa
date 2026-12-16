@@ -36,7 +36,7 @@ title: shenle-locust-scenario
 | `name` | string | 非空 | 报告无名字，无法归因 |
 | `users` | int | ≥1 | 集合点人数无法对齐 |
 | `spawn_rate` | int/float | ≥1 | 加压阶段凭空猜 |
-| `duration_s` | int/float | ≥1 | 压测时长不可判定 |
+| `duration_s` | int/float | ≥10（与 `SMOKE_SECONDS` 一致） | 压测时长不可判定 |
 | `shape` | string | constant/step/spike | 梯度无法渲染 |
 | `think_time` | list[2] | 两个数且 0≤a≤b | wait_time 写不出来 |
 | `accounts` | list | ≥1 且不重复 | on_start 登录失败 |
@@ -48,7 +48,7 @@ title: shenle-locust-scenario
 1. 先读 `scenario.yaml` 原文（不要只看参数页截断的 JSON）。
 2. 跑校验脚本：`.venv/Scripts/python.exe .claude/skills/shenle-locust-scenario/scripts/check_scenario.py perf-lab/scenario.yaml`。
 3. 看返回的 JSON：`ok` 为 false 时按 `errors` 里的字段名逐条修；**不要**边跑边改脚本默认值。
-4. `ok` 为 true 时把 `shape_stages` 三段（时长 / users / spawn_rate）念给用户确认，再进入生成步骤。
+4. `ok` 为 true 时把返回的 `stages`（constant 1 段 / step 4 段 / spike 3 段，每段是「时长 / users / spawn_rate」）念给用户确认，再进入生成步骤。
 
 ## 判定与选择
 

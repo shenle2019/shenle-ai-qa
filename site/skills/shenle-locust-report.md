@@ -63,7 +63,7 @@ title: shenle-locust-report
 - **NEVER** 把错误率算成「errors / requests」之外的口径 —— 口径不统一会跨次不可比。
 - **NEVER** 统计文件缺失时用上次的 summary.json 充数 —— 必须按本次 CSV 生成。
 
-## 失败处理
+## 失败处理（错误处理）
 
 - 报错「stats csv not found」：回执行步骤，确认 `--csv` 前缀与输出目录；不猜路径。
 - 报错「缺列 95%」：说明 CSV 不是 Locust `--csv` 产物（可能是旧版或手改文件），停下要正确文件。

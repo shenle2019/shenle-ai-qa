@@ -21,6 +21,9 @@ hero:
     - theme: alt
       text: MySQL 45 讲
       link: /mysql/
+    - theme: alt
+      text: 性能压测实验室
+      link: /perf-lab/
 
 features:
   - title: 主线四段

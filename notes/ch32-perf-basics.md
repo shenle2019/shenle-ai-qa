@@ -408,3 +408,7 @@ A：SLA 约束的是「最差体验」，平均值掩盖长尾。真实事故几
 - 压测客户端的 `timeout` 要**大于**服务端的处理超时（再留出排队与网络余量）。反过来，客户端先断开只会记成客户端超时/失败，而请求可能仍在服务端跑完——于是报告把「服务端已成功」记成失败，重试还会叠出重复数据。`http_target` 的默认值是 5.0 秒（`labs/_shared/perf.py:142`），而 `/slow/pool` 最坏要 250ms 处理加最多 1 秒排队（`labs/_shared/mini_api.py:255`），余量是够的；如果你把 timeout 改成 0.3 秒，测出来的错误率就是自己造的。
 - 采集 RT 用 `time.perf_counter()`（单调时钟），不要用 `time.time()`（会被系统对时影响）。`LoadGen` 的三处计时都用的 `perf_counter`：循环退出判定（`labs/_shared/perf.py:128`）、窗口起点（`labs/_shared/perf.py:134`）、单请求耗时（`labs/_shared/perf.py:147`）。`time.time()` 在 NTP 校时那一秒可能回拨，算出负的 RT。
 - 同一份样本用不同分位算法（线性插值 vs 最近秩）结果会差几个百分点，报告里要写清口径。n=10 的样本上 P95 能差 25.3 个百分点，n=1000 时只差 0.01ms（`labs/ch32-perf-basics/ch32_extras.py:146`）——所以「口径」在小样本上才是真问题，大样本上更多是「有没有写」的问题。
+
+---
+
+> 性能压测实验室（Locust 实战）：[/perf-lab/](/perf-lab/)

@@ -477,3 +477,7 @@ A：压测平台回答「能不能扛住预期压力」，监控回答「线上�
 - **把档位传进 runner**：`labs/ch39-perf-platform/perf_platform.py:163-164` 的 `runner(spec)` 改成 `runner(spec, level)`，并让 `Result.concurrency` 取 `level`；否则 `levels` 只是重复调用。
 - **给 `--only` 加命中检查**：`labs/ch39-perf-platform/perf_platform.py:158-159` 之后统计 `matched`，为 0 时返回 2；否则拼错参数会静默通过（实验 5）。
 - **落一份配置快照**：`labs/ch39-perf-platform/perf_platform.py:137` 拿到的 `raw` 与报告同目录写一份 JSON，半年后才说得清「那次 420ms 的上限是多少」。
+
+---
+
+> 性能压测实验室（Locust 实战）：[/perf-lab/](/perf-lab/)

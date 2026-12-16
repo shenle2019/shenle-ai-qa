@@ -2,6 +2,7 @@ import { h } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import type { Theme } from 'vitepress'
 import Playground from './components/Playground.vue'
+import PerfReport from './components/PerfReport.vue'
 import NotFound404 from './components/NotFound404.vue'
 import LastUpdated from './components/LastUpdated.vue'
 import './custom.css'
@@ -17,5 +18,6 @@ export default {
   },
   enhanceApp({ app }) {
     app.component('Playground', Playground)
+    app.component('PerfReport', PerfReport)
   }
 } satisfies Theme
