@@ -1,0 +1,2 @@
+# perf-lab 额外依赖（Locust 2.48.0；主环境 requirements.txt 已含 pytest/PyYAML/requests）
+locust==2.48.0
