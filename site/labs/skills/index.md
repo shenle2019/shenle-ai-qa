@@ -21,3 +21,7 @@ title: Skills 单跑记录
 | `shenle-dynamic-function-generator` | 报告与扩展 | [开跑](/labs/skills/dynamic-function-generator) |
 | `playwright-cli` | 通用能力 | [开跑](/labs/skills/playwright-cli) |
 | `skill-creator` | 通用能力 | [开跑](/labs/skills/skill-creator) |
+| `shenle-locust-scenario` | 性能压测 | [开跑](/labs/skills/locust-scenario) |
+| `shenle-locust-script` | 性能压测 | [开跑](/labs/skills/locust-script) |
+| `shenle-locust-report` | 性能压测 | [开跑](/labs/skills/locust-report) |
+| `shenle-locust-perf` | 性能压测 | [开跑](/labs/skills/locust-perf) |

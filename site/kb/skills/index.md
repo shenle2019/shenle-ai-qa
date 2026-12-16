@@ -37,6 +37,15 @@ title: Skills 手册
 | `shenle-report-generate-html` | 把执行结果渲染成一份可发给别人的 HTML 报告。 | [手册](/kb/skills/report-generate-html) | [记录](/labs/skills/report-generate-html) |
 | `shenle-dynamic-function-generator` | 工具不够用时，按需求临时生成一个小函数补位。 | [手册](/kb/skills/dynamic-function-generator) | [记录](/labs/skills/dynamic-function-generator) |
 
+## 性能压测
+
+| 技能 | 做什么 | 手册 | 单跑记录 |
+| --- | --- | --- | --- |
+| `shenle-locust-scenario` | 校验并解释 performance 场景 scenario.yaml：九项必填字段、三种形状、人数与 spawn_rate、阈值。 | [手册](/kb/skills/locust-scenario) | [记录](/labs/skills/locust-scenario) |
+| `shenle-locust-script` | 把 scenario.yaml 生成可执行的 locustfile.py 并做静态校验，可选 --llm 走大模型、失败回退确定性模板。 | [手册](/kb/skills/locust-script) | [记录](/labs/skills/locust-script) |
+| `shenle-locust-report` | 解析 Locust stats CSV 生成 summary.json（totals/per_endpoint/gate）与内联 HTML 报告，按 thresholds 判定通过。 | [手册](/kb/skills/locust-report) | [记录](/labs/skills/locust-report) |
+| `shenle-locust-perf` | 性能压测编排：校验 scenario.yaml → 生成 locustfile.py → 10 秒 smoke → 按形状放大执行 → summary.json 与 gate。 | [手册](/kb/skills/locust-perf) | [记录](/labs/skills/locust-perf) |
+
 ## 通用能力
 
 | 技能 | 做什么 | 手册 | 单跑记录 |
